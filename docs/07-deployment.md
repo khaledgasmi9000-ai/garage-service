@@ -1,0 +1,72 @@
+# 7. Deployment
+
+## Development machine
+
+Checked on 2026-12-27.
+
+| Requirement | Found | Status |
+|---|---|---|
+| Java 21 JDK | Microsoft OpenJDK 21.0.12.1 | OK |
+| Node.js | 24.21.0, npm 11.19.0 | OK |
+| Angular CLI | 22.2.0 | OK |
+| Git | 2.55.0 | OK |
+| Maven | Not installed | Not needed: each service includes the Maven Wrapper |
+| Virtualization | Active | OK |
+| Memory | 31.7 GB, 12.6 GB free | OK |
+| Disk | C: 31 GB free, D: 389 GB free | Store Docker data on D: |
+| **WSL 2** | **Not installed** | **To install** |
+| **Docker Desktop** | **Not installed** | **To install** |
+
+MySQL 8.4 is installed as a Windows service, but it is stopped and the project does not use it.
+
+### Installing what is missing
+
+1. Open PowerShell **as administrator** and run `wsl --install --no-distribution`.
+2. Restart Windows.
+3. Run `winget install -e --id Docker.DockerDesktop`.
+4. Start Docker Desktop. In **Settings > Resources**, move the disk image location to D:.
+5. Check with `docker run --rm hello-world`.
+
+## Containers
+
+| Container | Image | Address on the machine |
+|---|---|---|
+| `frontend` | Built here (Nginx with the Angular files) | http://localhost:4200 |
+| `gateway` | Built here | http://localhost:8080 |
+| `workshop-service` | Built here | Internal only |
+| `inventory-service` | Built here | Internal only |
+| `notification-service` | Built here | Internal only |
+| `keycloak` | `keycloak/keycloak:26.8.4` | http://localhost:8180 |
+| `rabbitmq` | `rabbitmq:4.3.9-management` | http://localhost:15672 (console) |
+| `mysql` | `mysql:8.4` | localhost:3306 |
+| `mailpit` | `axllent/mailpit:v1.35.1` | http://localhost:8025 (inbox) |
+
+- The project uses the default ports. Keycloak is the exception: its default, 8080, is taken by the gateway, so it uses 8180.
+- MySQL uses 3306, so the MySQL84 Windows service must stay stopped while the project runs.
+- One MySQL container holds four databases: `workshop_db`, `inventory_db`, `notification_db` and `keycloak_db`. Each has its own user.
+
+## Starting
+
+```text
+copy .env.example .env      (then fill in the values)
+docker compose up -d --build
+```
+
+- Health checks make the services wait for MySQL, RabbitMQ and Keycloak.
+- Flyway creates the tables on first start.
+- A `demo` profile loads sample parts, appointments and repairs.
+- Data survives restarts in Docker volumes. `docker compose down -v` erases it.
+
+## Daily development
+
+Rebuilding containers after every change is slow. Run only the infrastructure in Docker, and the part being changed directly on the machine:
+
+```text
+docker compose up -d mysql rabbitmq keycloak mailpit
+```
+
+The services then start with `mvnw spring-boot:run` on ports 8081 (Workshop), 8082 (Inventory) and 8083 (Notification), with the gateway on 8080. Angular runs with `ng serve` on 4200. RabbitMQ also needs port 5672 opened in this mode.
+
+## Selling to a shop
+
+Each shop gets its own server, `.env` file, database and Keycloak. Name, tax, currency and labor rate are settings, so the code stays identical for all shops.

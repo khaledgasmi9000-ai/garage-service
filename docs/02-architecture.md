@@ -1,0 +1,79 @@
+# 2. Architecture
+
+## Overview
+
+```mermaid
+flowchart TB
+    Browser["Browser: Angular application"]
+    GW["API Gateway"]
+    KC["Keycloak"]
+    WS["Workshop service"]
+    INV["Inventory service"]
+    NOT["Notification service"]
+    MQ{{"RabbitMQ"}}
+    WDB[("workshop_db")]
+    IDB[("inventory_db")]
+    NDB[("notification_db")]
+    Mail["SMTP server (Mailpit locally)"]
+
+    Browser -->|"staff login"| KC
+    Browser -->|"REST"| GW
+    GW --> WS
+    GW --> INV
+    WS -->|"read part name and price"| INV
+    WS <-->|"events"| MQ
+    INV <-->|"events"| MQ
+    MQ --> NOT
+    WS --> WDB
+    INV --> IDB
+    NOT --> NDB
+    NOT --> Mail
+```
+
+The gateway and all services that expose an API also read Keycloak's public keys to check tokens.
+
+## Components
+
+| Component        | Responsible for                                                                                    | Not responsible for             |
+| ---------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **Gateway**      | Single entry point, routing, first token check, CORS                                               | Business rules                  |
+| **Workshop**     | Appointments, fixed-price services, customers, vehicles, repair orders, quotes, invoices, settings | Stock levels                    |
+| **Inventory**    | Parts, prices, stock, reservations                                                                 | Knowing why a part is needed    |
+| **Notification** | Turning events into emails, keeping a sending log                                                  | Deciding when something happens |
+| **Keycloak**     | Staff accounts, passwords, roles, tokens                                                           | Client data                     |
+
+## Communication rules
+
+1. **The browser only calls the gateway**, plus Keycloak for login.
+2. **Services inform each other through RabbitMQ.** The sender does not wait for the result.
+3. **There is one direct call between services.** When a part is added to a quote or to a fixed-price service, Workshop asks Inventory for its name and price. The answer is needed immediately, and the price must not come from the browser.
+4. **A service never reads another service's database.** Each one has its own MySQL user, limited to its own database.
+
+If Inventory is down, adding a part fails with a clear message. The rest of Workshop keeps working.
+
+## Reliable messaging
+
+Saving data and publishing a message are two separate operations, and one can fail without the other. Two small patterns cover this:
+
+- **Outbox (sender):** the event is saved in an `outbox_event` table in the same transaction as the business change. A scheduled task publishes it to RabbitMQ and marks it as sent once the broker confirms.
+- **Idempotent consumer (receiver):** each event has a unique `eventId`. The receiver records it in `processed_event`, in the same transaction as its own change, and ignores repeats.
+
+Messages that still fail after three attempts go to a dead-letter queue, where they can be inspected.
+
+An email is not part of a database transaction, so in rare cases a crash could send one twice. This is accepted.
+
+## Structure inside a service
+
+One package per feature, with the same simple layers in each:
+
+```text
+controller  ->  service  ->  repository
+                   |
+                   +->  events (outbox)
+```
+
+- Controllers exchange DTOs, never database entities.
+- Business rules live in the service layer and the entities.
+- Status changes go through one class that holds the allowed transitions.
+- Flyway creates and updates the tables. Hibernate only validates them.
+- Services share no common library. The few duplicated event classes are cheaper than coupling the services.

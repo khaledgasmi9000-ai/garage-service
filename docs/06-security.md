@@ -1,0 +1,82 @@
+# 6. Security
+
+## Two kinds of access
+
+| Who | How | Access to |
+|---|---|---|
+| Staff | Keycloak login, JWT | What their role allows |
+| Client | Private link with a random token | One appointment and its repair |
+
+## Staff login
+
+```mermaid
+sequenceDiagram
+    actor U as Staff member
+    participant A as Angular
+    participant K as Keycloak
+    participant G as Gateway
+    participant S as Service
+
+    U->>A: Open the staff area
+    A->>K: Redirect to login (PKCE)
+    U->>K: Username and password
+    K->>A: Access token and refresh token
+    A->>G: Request with the access token
+    G->>G: Check signature, issuer, expiry
+    G->>S: Forward request and token
+    S->>S: Check the token again, then the role
+    S->>A: Response, through the gateway
+```
+
+- Our application never sees a password.
+- Tokens stay in memory, not in `localStorage`, where a script injection could read them.
+- **Services check the token again.** The gateway is not the only barrier, and only the service knows, for example, which mechanic is assigned.
+
+## Keycloak setup
+
+| Item | Value |
+|---|---|
+| Realm | `garage` |
+| Client | `garage-web`: public, authorization code flow with PKCE |
+| Realm roles | `MECHANIC`, `MANAGER`, `ADMIN` |
+| Composite role | `ADMIN` includes `MANAGER` |
+| Self-registration | Disabled |
+| Access token lifetime | 5 minutes |
+| Token audience | `garage-api`, checked by every service |
+
+Spring reads the roles from the `realm_access.roles` claim and turns them into `ROLE_...` authorities.
+
+The realm is defined in a file under `infra/keycloak/` and imported on first start, so nobody has to configure it by hand.
+
+### Known trap: the issuer address
+
+The browser reaches Keycloak at `http://localhost:8180`, but inside Docker, `localhost` means the container itself. If this is not handled, valid tokens are rejected.
+
+- Keycloak always announces `http://localhost:8180` as the issuer.
+- Services expect that issuer, but download the public keys from `http://keycloak:8080`, the internal Docker address.
+
+## Client tracking link
+
+- The token holds 256 random bits, so it cannot be guessed.
+- It gives access to one appointment only and shows no other customer data.
+- Opening the link never changes anything. Email scanners open links automatically, so approval needs a button and a `POST` request.
+- It stops working 30 days after the order is closed.
+- It must not appear in application logs or in links to other sites (`Referrer-Policy: no-referrer`).
+
+**Accepted for version 1:** anyone who has the link can approve the quote, and the token is stored unencrypted in the database. Before commercial use, consider an SMS code for approval and storing only a hash.
+
+## Public booking form
+
+- Server-side validation and length limits on every field
+- A hidden field that only bots fill in
+- At most 5 requests per 10 minutes for one IP address, counted in memory
+- Text entered by visitors is always displayed as text, never as HTML, including in emails
+
+## Secrets
+
+- Passwords live in `.env`, which is ignored by Git. `.env.example` lists only the names.
+- Demo accounts are for local use and must not exist in a real installation.
+
+## Before a real installation
+
+HTTPS everywhere, new passwords, no demo users, Keycloak in production mode, daily database backups, only the reverse proxy exposed to the internet, and a check of local rules on personal data and invoicing.
