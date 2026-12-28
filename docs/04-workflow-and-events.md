@@ -103,6 +103,7 @@ All events go through one topic exchange, `garage.events`. The event name is the
 | `appointment.requested` | Workshop | | | Emails the client the tracking link, with the quote for a fixed-price service |
 | `appointment.confirmed` | Workshop | | | Emails the client the final time |
 | `appointment.rejected` | Workshop | | | Emails the client |
+| `tracking.link-renewed` | Workshop | | | Emails the client the new link, after a manager changed their email |
 | `quote.sent` | Workshop | | | Emails the client the quote link |
 | `quote.approved` | Workshop | | | Emails the shop |
 | `quote.refused` | Workshop | | | Emails the shop |
@@ -137,6 +138,8 @@ Each queue has its own dead-letter queue, named with a `.dlq` suffix, and one co
   }
 }
 ```
+
+`parts.unavailable` lists the missing parts with their names, so that Workshop can show them.
 
 Events carry what the receivers need, so Notification never has to call another service.
 

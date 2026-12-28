@@ -1,0 +1,80 @@
+<h2 mat-dialog-title>{{ diagnosis ? 'Ask for a diagnosis' : 'Complete your booking' }}</h2>
+<form [formGroup]="form" (ngSubmit)="send()" novalidate>
+  <mat-dialog-content class="stack">
+    @if (diagnosis) {
+      <mat-form-field>
+        <mat-label>What do you hear, see or feel?</mat-label>
+        <textarea matInput rows="3" formControlName="problem"></textarea>
+        <mat-hint>For example: a noise from the front when braking</mat-hint>
+        <mat-error>Describe the problem</mat-error>
+      </mat-form-field>
+    } @else {
+      <div class="chosen">
+        @for (s of choice.services; track s.id) {
+          <span>{{ s.name }}</span>
+          <span class="num">{{ s.price | money }}</span>
+        }
+        <strong>Total</strong>
+        <strong class="num">{{ choice.total | money }}</strong>
+      </div>
+    }
+
+    <h3>Your car</h3>
+    <div class="two">
+      <mat-form-field class="plate-field">
+        <mat-label>Number plate</mat-label>
+        <input matInput formControlName="plateNumber" placeholder="142 TU 3856" />
+        <mat-error>Enter the number plate</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Make</mat-label>
+        <input matInput formControlName="make" />
+        <mat-error>Enter the make</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Model</mat-label>
+        <input matInput formControlName="model" />
+        <mat-error>Enter the model</mat-error>
+      </mat-form-field>
+    </div>
+
+    <h3>How to reach you</h3>
+    <div class="two">
+      <mat-form-field>
+        <mat-label>Full name</mat-label>
+        <input matInput formControlName="contactName" autocomplete="name" />
+        <mat-error>Enter your name</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Phone</mat-label>
+        <input matInput type="tel" formControlName="contactPhone" autocomplete="tel" />
+        <mat-error>Enter a valid phone number</mat-error>
+      </mat-form-field>
+    </div>
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="contactEmail" autocomplete="email" />
+      <mat-hint>We send your quote and tracking link here</mat-hint>
+      <mat-error>Enter a valid email address</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Preferred date and time</mat-label>
+      <input matInput type="datetime-local" formControlName="preferredAt" [min]="earliest" />
+      <mat-hint>We confirm the final time by email</mat-hint>
+      <mat-error>Choose a date and time</mat-error>
+    </mat-form-field>
+
+    <div class="hidden-field" aria-hidden="true">
+      <label>Website <input formControlName="website" tabindex="-1" autocomplete="off" /></label>
+    </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" class="btn quiet" mat-dialog-close>Back</button>
+    <button type="submit" class="btn main" [disabled]="saving()">
+      {{ diagnosis ? 'Send request' : 'Book at this price' }}
+    </button>
+  </mat-dialog-actions>
+</form>

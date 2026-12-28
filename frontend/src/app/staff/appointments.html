@@ -1,0 +1,89 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Appointments</h1>
+    <button class="btn" type="button" (click)="walkIn()">
+      <app-icon name="add" />Add a walk-in
+    </button>
+  </div>
+
+  <div class="panel stack">
+    <app-search-bar [search]="search">
+      <div class="filter">
+        <mat-form-field>
+          <mat-label>From</mat-label>
+          <input
+            matInput
+            type="date"
+            [disabled]="!search.editing()"
+            [max]="search.filters().to"
+            [value]="search.filters().from"
+            (change)="search.set({ from: $any($event.target).value })"
+          />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>To</mat-label>
+          <input
+            matInput
+            type="date"
+            [disabled]="!search.editing()"
+            [min]="search.filters().from"
+            [value]="search.filters().to"
+            (change)="search.set({ to: $any($event.target).value })"
+          />
+        </mat-form-field>
+      </div>
+    </app-search-bar>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Car</th>
+            <th scope="col">Request</th>
+            <th scope="col">Client</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="hidden-field">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of search.rows(); track a.id) {
+            <tr [class.past]="a.status !== 'REQUESTED' && a.status !== 'CONFIRMED'">
+              <td class="nowrap">
+                {{ a.scheduledAt ?? a.preferredAt | date: 'EEE d MMM, HH:mm' }}
+                <small>{{
+                  a.source === 'WALK_IN' ? 'Walk-in' : a.scheduledAt ? '' : 'Asked for'
+                }}</small>
+              </td>
+              <td>
+                <app-plate [number]="a.plateNumber" /><small>{{ a.make }} {{ a.model }}</small>
+              </td>
+              <td class="request">
+                @for (s of a.services; track s.serviceId) {
+                  <div>{{ s.name }}</div>
+                } @empty {
+                  <div>Diagnosis</div>
+                }
+                <small>{{ a.total === null ? a.problem : (a.total | money) }}</small>
+              </td>
+              <td>
+                {{ a.contactName }}<small class="nowrap">{{ a.contactPhone }}</small>
+              </td>
+              <td><app-status [value]="a.status" /></td>
+              <td class="actions">
+                <app-row-actions [actions]="actionsFor(a)" [of]="a.contactName" />
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty">
+                {{ search.rows() ? 'No appointment between these dates.' : '' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [search]="search" />
+  </div>
+</div>

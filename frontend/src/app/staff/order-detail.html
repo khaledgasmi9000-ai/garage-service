@@ -1,0 +1,110 @@
+<div class="page">
+  @if (data.value(); as o) {
+    <div class="title">
+      <div class="row">
+        <app-plate [number]="o.plateNumber" />
+        <app-status [value]="o.status" />
+        <span class="muted">{{ o.number }}</span>
+      </div>
+      <h1>{{ o.title }}</h1>
+    </div>
+    @if (o.status !== 'CANCELLED') {
+      <app-progress [type]="o.type" [status]="o.status" />
+    }
+
+    <div class="columns">
+      <div class="stack">
+        @if (next(); as n) {
+          <section class="panel next" [class.stopped]="o.status === 'WAITING_PARTS'">
+            <p>{{ n.text }}</p>
+            @if (o.status === 'WAITING_PARTS' && auth.isManager()) {
+              <a class="btn" routerLink="/staff/parts">Record stock</a>
+            }
+            @if (!o.mechanicId && canAssign()) {
+              <button class="btn main" type="button" (click)="assign(o)">Assign a mechanic</button>
+            }
+            @if (n.action; as action) {
+              <button
+                class="btn"
+                [class.main]="action.run !== 'quote/revise'"
+                type="button"
+                [disabled]="actions.busy()"
+                (click)="act(action)"
+              >
+                {{ action.label }}
+              </button>
+            }
+          </section>
+        }
+
+        @if (editing()) {
+          <section class="panel stack">
+            <h2>Diagnosis and quote</h2>
+            <app-quote-editor [order]="o" (saved)="data.value.set($event)" />
+          </section>
+        } @else if (o.quote) {
+          <section class="panel stack">
+            <h2>{{ o.type === 'FIXED_PRICE' ? 'Fixed price' : 'Diagnosis and quote' }}</h2>
+            @if (o.diagnosis) {
+              <p>{{ o.diagnosis }}</p>
+            }
+            <app-price-table [quote]="o.quote" />
+          </section>
+        }
+      </div>
+
+      <div class="stack">
+        <section class="panel stack">
+          <h2>Car and client</h2>
+          <dl class="facts">
+            <dt>Car</dt>
+            <dd>{{ o.vehicle }}</dd>
+            @if (o.mileage !== null) {
+              <dt>Mileage</dt>
+              <dd>{{ o.mileage.toLocaleString('en') }} km</dd>
+            }
+            <dt>Client</dt>
+            <dd>{{ o.customerName }}</dd>
+            <dt>Phone</dt>
+            <dd>
+              <a [href]="'tel:' + o.customerPhone">{{ o.customerPhone }}</a>
+            </dd>
+            <dt>Mechanic</dt>
+            <dd>{{ o.mechanicName ?? 'Not assigned' }}</dd>
+          </dl>
+          <div class="row">
+            @if (o.invoiceId !== null) {
+              <a class="btn" [routerLink]="['/staff/invoices', o.invoiceId]">Open the invoice</a>
+            }
+            @if (o.mechanicId && canAssign()) {
+              <button class="btn" type="button" (click)="assign(o)">Change mechanic</button>
+            }
+            @if (canCancel()) {
+              <button class="btn quiet" type="button" (click)="cancel(o)">Cancel the repair</button>
+            }
+          </div>
+        </section>
+
+        <section class="panel stack">
+          <h2>History</h2>
+          <ol class="history">
+            @for (h of o.history; track $index) {
+              <li>
+                {{ label(h.status) }}
+                <span>{{ h.changedAt | date: 'd MMM, HH:mm' }}, {{ h.changedBy }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+    </div>
+  } @else if (data.error()) {
+    <div class="stack">
+      <h1>This repair cannot be opened</h1>
+      <p>{{ data.error() }}</p>
+      <div><a class="btn" routerLink="/staff/orders">Back to the repairs</a></div>
+    </div>
+  } @else {
+    <p class="muted">Loading the repair…</p>
+  }
+</div>

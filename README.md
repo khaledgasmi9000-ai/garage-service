@@ -2,7 +2,7 @@
 
 A web platform for a vehicle repair shop. It follows a car from the booking request to the invoice.
 
-> **Status:** architecture approved on 2026-12-28. No application code yet.
+> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend is being built. See the [handover notes](docs/11-handover.md).
 
 - **Clients** book a fixed-price service or a diagnosis on a public page, then follow the repair through a private link.
 - **Staff** (mechanics, managers, admin) sign in to handle appointments, repairs, parts and invoices.
@@ -37,6 +37,7 @@ Read them in this order. If time is short, review 1, 4 and 10 first: they hold t
 | 8 | [Frontend](docs/08-frontend.md) | Which screens are needed? |
 | 9 | [Work plan](docs/09-work-plan.md) | What gets done when, within 48 hours? |
 | 10 | [Decisions](docs/10-decisions.md) | What was chosen, why, and what is still open? |
+| 11 | [Handover notes](docs/11-handover.md) | What is built, why, and what comes next? |
 
 ## Planned repository layout
 

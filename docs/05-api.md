@@ -18,12 +18,12 @@ Notification has no API. Anything else returns 404.
 |---|---|
 | `GET /api/public/shop` | Shop name, address and phone |
 | `GET /api/public/services` | Fixed-price services with their prices |
-| `POST /api/public/appointments` | Send the booking form. `type` is `FIXED_PRICE` with a `serviceId`, or `DIAGNOSIS` with a `problem` |
+| `POST /api/public/appointments` | Send the booking form. `type` is `FIXED_PRICE` with one or more `serviceIds`, or `DIAGNOSIS` with a `problem` |
 | `GET /api/public/tracking/{token}` | Status, vehicle, quote and invoice total |
 | `POST /api/public/tracking/{token}/quote/approve` | Approve the quote. Body: `revision` |
 | `POST /api/public/tracking/{token}/quote/refuse` | Refuse the quote. Body: `revision`, `reason` (optional) |
 
-The browser sends only the service id. The price is always read from the database.
+The browser sends only the service ids. The price is always read from the database.
 
 The booking response does not contain the tracking link. It is only sent by email, which also proves the address is right.
 
@@ -35,7 +35,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 |---|---|---|
 | `GET /api/workshop/me` | Current user. Creates or updates their `staff_member` record | All staff |
 | `GET /api/workshop/staff?role=MECHANIC` | Mechanics available for assignment | MANAGER |
-| `GET /api/workshop/appointments` | List, filtered by status and date | MANAGER |
+| `GET /api/workshop/appointments` | List, filtered with `from` and `to`. Visits needing an action come first, then the others, latest first | MANAGER |
 | `POST /api/workshop/appointments` | Create a walk-in | MANAGER |
 | `POST /api/workshop/appointments/{id}/confirm` | Set the final time | MANAGER |
 | `POST /api/workshop/appointments/{id}/reject` | Reject the request | MANAGER |
@@ -46,8 +46,9 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `PUT /api/workshop/services/{id}` | Change or deactivate a service | MANAGER |
 | `GET /api/workshop/customers?search=` | Find a customer | MANAGER |
 | `GET /api/workshop/customers/{id}` | Customer with vehicles and past repairs | MANAGER |
-| `GET /api/workshop/repair-orders` | List. A mechanic only gets their own | All staff |
-| `GET /api/workshop/repair-orders/{id}` | Details and status history | MANAGER, assigned MECHANIC |
+| `PUT /api/workshop/customers/{id}` | Correct the name, phone or email. A new email renews the private links of open repairs | MANAGER |
+| `GET /api/workshop/repair-orders` | List, filtered with `search` (order or plate number) and `status` (comma-separated). A mechanic only gets their own | All staff |
+| `GET /api/workshop/repair-orders/{id}` | Details, status history and missing parts | MANAGER, assigned MECHANIC |
 | `PUT /api/workshop/repair-orders/{id}/mechanic` | Assign or reassign | MANAGER |
 | `POST /api/workshop/repair-orders/{id}/diagnosis` | Submit the diagnosis with parts and labor | Assigned MECHANIC |
 | `PUT /api/workshop/repair-orders/{id}/quote` | Change the quote lines | Assigned MECHANIC, MANAGER |
@@ -57,9 +58,9 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `POST /api/workshop/repair-orders/{id}/complete` | Finish and create the invoice | Assigned MECHANIC |
 | `POST /api/workshop/repair-orders/{id}/deliver` | Hand over the car | MANAGER |
 | `POST /api/workshop/repair-orders/{id}/cancel` | Cancel the order | MANAGER |
-| `GET /api/workshop/invoices` | List, filtered by date | MANAGER |
+| `GET /api/workshop/invoices` | List, filtered with `search` (invoice number, client or plate), `from` and `to` | MANAGER |
 | `GET /api/workshop/invoices/{id}` | Invoice details | MANAGER, assigned MECHANIC |
-| `GET /api/workshop/settings` | Shop settings | MANAGER |
+| `GET /api/workshop/settings` | Shop settings. Mechanics need the tax and labor rates to write a quote | All staff |
 | `PUT /api/workshop/settings` | Change the settings | ADMIN |
 
 ## Inventory
@@ -79,7 +80,7 @@ When Workshop calls Inventory, it passes on the token of the signed-in user.
 ## Conventions
 
 - **Actions are explicit** (`/approve`, `/start`). The status is never sent by the browser.
-- **Lists are paged** with `page`, `size` and `sort`.
+- **Lists are paged** with `page` (starting at 0) and `size`. The answer holds `content` and `totalElements`. The server chooses the order.
 - **Dates** use ISO 8601 in UTC.
 - **Errors** use the standard Problem Details format:
 

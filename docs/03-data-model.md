@@ -12,7 +12,8 @@
 ```mermaid
 erDiagram
     SERVICE_OFFERING ||--o{ SERVICE_OFFERING_PART : uses
-    SERVICE_OFFERING ||--o{ APPOINTMENT : "booked in"
+    APPOINTMENT ||--o{ APPOINTMENT_SERVICE : books
+    SERVICE_OFFERING ||--o{ APPOINTMENT_SERVICE : "booked as"
     CUSTOMER ||--o{ VEHICLE : owns
     CUSTOMER ||--o{ APPOINTMENT : "linked at check-in"
     VEHICLE ||--o{ APPOINTMENT : "linked at check-in"
@@ -31,7 +32,8 @@ erDiagram
 | `service_offering_part`           | service_offering_id, part_id, part_name, quantity                                                                                                                                                                                                                                       |
 | `customer`                        | full_name, email, phone                                                                                                                                                                                                                                                                 |
 | `vehicle`                         | customer_id, plate_number (unique), make, model, year, mileage                                                                                                                                                                                                                          |
-| `appointment`                     | type (`FIXED_PRICE`, `DIAGNOSIS`), service_offering_id, service_name, service_price, contact_name, contact_email, contact_phone, plate_number, make, model, problem, preferred_at, scheduled_at, status, source (`ONLINE`, `WALK_IN`), tracking_token (unique), customer_id, vehicle_id |
+| `appointment`                     | type (`FIXED_PRICE`, `DIAGNOSIS`), contact_name, contact_email, contact_phone, plate_number, make, model, problem, preferred_at, scheduled_at, status, source (`ONLINE`, `WALK_IN`), tracking_token (unique), customer_id, vehicle_id |
+| `appointment_service` | appointment_id, service_offering_id, service_name, service_price. No row for a diagnosis |
 | `staff_member`                    | keycloak_id (unique), full_name, email, role                                                                                                                                                                                                                                            |
 | `repair_order`                    | number (unique), appointment_id (unique), mechanic_id, status, diagnosis, closed_at, version                                                                                                                                                                                            |
 | `order_status_history`            | repair_order_id, from_status, to_status, changed_by, changed_at                                                                                                                                                                                                                         |
@@ -45,8 +47,8 @@ erDiagram
 ### Choices to note
 
 - **The booking form does not touch `customer` or `vehicle`.** Its content stays on the appointment. The manager links or creates the records at check-in, so a stranger cannot change an existing customer by typing their email.
-- **The fixed price is copied to the appointment** at booking, so a later price change does not affect the client.
-- **A fixed-price quote has a single `SERVICE` line.** The parts used are reserved but not listed with prices. Its displayed price includes tax, so the amount before tax is calculated backwards.
+- **Fixed prices are copied to `appointment_service`** at booking, so a later price change does not affect the client.
+- **A fixed-price quote has one `SERVICE` line per service.** The parts used are reserved but not listed with prices. Its displayed price includes tax, so the amount before tax is calculated backwards from the total. The last line takes the rounding difference.
 - **Invoices have no payment status**, because payments are outside the application.
 - **Every repair order starts from an appointment.** For a walk-in, the manager creates the appointment on the spot, so there is only one path to maintain.
 - **Prices and customer details are copied** onto quotes and invoices. Later changes never alter old documents.

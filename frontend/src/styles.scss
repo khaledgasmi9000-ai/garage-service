@@ -1,0 +1,313 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$orange-palette,
+        theme-type: light,
+      ),
+      typography: Barlow,
+      density: -1,
+    )
+  );
+
+  /* Change the look of the whole application here. */
+  --red: #d2351a;
+  --red-dark: #a92711;
+  --ink: #17191b;
+  --muted: #5b6064;
+  --line: #d9dad6;
+  --ground: #f3f3f0;
+  --paper: #fff;
+  --head: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+
+  --mat-sys-primary: var(--red);
+  --mat-sys-surface: var(--paper);
+  --mat-sys-surface-container: var(--paper);
+  --mat-sys-surface-container-high: var(--paper);
+  --mat-sys-on-surface: var(--ink);
+  --mat-sys-on-surface-variant: var(--muted);
+  --mat-sys-outline: #8b9094;
+  --mat-sys-corner-extra-large: 10px;
+  --mat-sys-body-large-tracking: 0;
+  --mat-sys-body-small-tracking: 0;
+  --mat-dialog-subhead-font: var(--head);
+  --mat-dialog-subhead-weight: 700;
+  /* Locked filters still tell the user what the table shows. */
+  --mat-form-field-outlined-disabled-input-text-color: var(--ink);
+  --mat-form-field-outlined-disabled-label-text-color: var(--muted);
+  --mat-form-field-outlined-disabled-outline-color: var(--line);
+  --mat-select-disabled-trigger-text-color: var(--ink);
+  --mat-select-placeholder-text-color: var(--ink);
+  --mat-dialog-supporting-text-color: var(--ink);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    400 1rem/1.5 Barlow,
+    Arial,
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 2.1rem;
+}
+h2 {
+  font-size: 1.45rem;
+}
+h3 {
+  font-size: 1.1rem;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--red-dark);
+}
+:focus-visible {
+  outline: 3px solid #1c6dd0;
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------ buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font:
+    600 1rem/1.2 Barlow,
+    Arial,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: #0000000d;
+  }
+  &.main {
+    border-color: var(--red);
+    background: var(--red);
+    color: #fff;
+    &:hover {
+      border-color: var(--red-dark);
+      background: var(--red-dark);
+    }
+  }
+  &.quiet {
+    border-color: transparent;
+    padding: 0 12px;
+    color: var(--red-dark);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* ------------------------------------------------ building blocks */
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 40px) 64px;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+.panel {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 26px);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: #a11717;
+  font-weight: 500;
+}
+.empty {
+  padding: 32px 0;
+  color: var(--muted);
+}
+.hidden-field {
+  position: absolute;
+  left: -9999px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 0;
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  padding: 8px 12px 8px 0;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+td {
+  padding: 11px 12px 11px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+th.num,
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.num + :not(.num) {
+  padding-left: 18px;
+}
+/* Fields of a search bar, side by side. */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 260px);
+  gap: 12px;
+  @media (max-width: 620px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+td small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* The whole row opens the link of its first cell. */
+tr.link {
+  position: relative;
+  cursor: pointer;
+  &:hover {
+    background: var(--ground);
+  }
+  td:first-child :is(a, button)::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+}
+/* A button that reads like a link, for rows that open something on the same page. */
+.as-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red-dark);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* The buttons are taller than the text: this keeps the rows compact. */
+td.actions {
+  padding-block: 4px;
+}
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+mat-form-field {
+  width: 100%;
+}
+/* Material sets display: block, and cuts the label of the first field. */
+.mat-mdc-dialog-container .mat-mdc-dialog-content.stack {
+  display: grid;
+  padding-top: 8px;
+}
+
+.mat-mdc-select-disabled .mat-mdc-select-placeholder {
+  color: var(--ink);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  /* Browsers drop backgrounds by default: the number plate would be white on white. */
+  * {
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

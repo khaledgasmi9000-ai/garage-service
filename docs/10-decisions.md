@@ -8,6 +8,7 @@
 | Clients have no account in version 1 | Public form, then a private link by email |
 | B2B accounts only if time remains | The role and screens can be added without changing the main flow |
 | Two kinds of booking: fixed price or diagnosis | The fixed-price quote is automatic, the diagnosis quote is written by the mechanic |
+| Several services in one booking | A list of booked services instead of one, with one quote and one repair order |
 | No payment handling | No payment status, and handing over the car does not depend on payment |
 | TND and 19% tax | Initial values of the shop settings |
 | No other requirement from the professor | No service discovery, CI/CD or monitoring in version 1 |

@@ -6,17 +6,17 @@ One Angular 22 application with two areas: a public one without login, and a sta
 
 | Path | Screen | Access |
 |---|---|---|
-| `/` | Shop presentation, fixed-price services and booking form | Public |
+| `/` | Shop presentation and choice of services. "Approve" opens the booking form in a modal | Public |
 | `/booking-sent` | "Check your inbox" confirmation | Public |
 | `/track/:token` | Repair progress, quote, approve or refuse | Public, with link |
 | `/staff` | Sends each role to its first screen | Staff |
-| `/staff/appointments` | Requests to confirm, today's arrivals, walk-ins | MANAGER |
-| `/staff/orders` | Repair orders by status. A mechanic sees only their own | Staff |
+| `/staff/appointments` | Table of all visits with their status, filtered by dates. Confirm, check in, add walk-ins | MANAGER |
+| `/staff/orders` | One table, with a search field and a status list. A mechanic sees only their own | Staff |
 | `/staff/orders/:id` | Diagnosis, quote, history and the next possible action | MANAGER, assigned MECHANIC |
 | `/staff/parts` | Parts, available stock, receipts | MANAGER; MECHANIC read-only |
-| `/staff/services` | Fixed-price services, their prices and parts | MANAGER |
-| `/staff/customers` | Customers, vehicles, past repairs | MANAGER |
-| `/staff/invoices` | Issued invoices | MANAGER |
+| `/staff/services` | Fixed-price services, their prices and parts. Editing opens a modal | MANAGER |
+| `/staff/customers` | Customer list. A click opens contact details, vehicles and past repairs in a modal. The contact details can be edited | MANAGER |
+| `/staff/invoices` | Issued invoices, with search and dates | MANAGER |
 | `/staff/invoices/:id` | Printable invoice | MANAGER, assigned MECHANIC |
 | `/staff/settings` | Shop settings | ADMIN |
 
@@ -32,6 +32,26 @@ One Angular 22 application with two areas: a public one without login, and a sta
 - **Status updates:** the tracking and order pages refresh every 10 seconds while visible. WebSockets are not worth the time here.
 - **Language:** English in version 1, with texts kept out of the business logic so that French can be added.
 - **The public area must work well on a phone.** Staff screens target a computer or tablet.
+
+## Rules for all tables
+
+The Appointments page is the reference.
+
+**Row actions** (`shared/row-actions.ts`). When rows have actions, the last column holds one button:
+
+- one possible action: a button with the icon of that action, for example a pencil for edit or an eye for view;
+- several possible actions: a gear that opens a menu, with an icon and a label for each action.
+
+**Search in two stages** (`tableSearch` in `core/ui.ts`, `shared/search-bar.ts`):
+
+| Stage | Filters | Table | Button |
+|---|---|---|---|
+| 1 | Locked, showing the search behind the rows | Filled | "New Search" |
+| 2 | Reset to their defaults and open | Empty | "Search": calls the API, then back to stage 1 |
+
+**Pages** (`shared/pager.ts`): 10 rows per page (`PAGE_SIZE` in `core/api.ts`), with the number of rows and Previous / Next buttons below the table. A new search starts at the first page.
+
+A page opens in stage 1 with its default filters. The automatic refresh stops during stage 2.
 
 ## Folder structure
 

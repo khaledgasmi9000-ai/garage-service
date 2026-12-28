@@ -1,0 +1,124 @@
+<section class="hero">
+  <div class="words">
+    <h1>Book your car into the workshop</h1>
+    <p>
+      Pick a service at a fixed price, or let a mechanic find the problem. You always know the cost
+      before the work starts.
+    </p>
+    <a class="btn" href="#book" (click)="$event.preventDefault(); book.scrollIntoView()"
+      >Choose a service</a
+    >
+  </div>
+
+  <svg viewBox="0 0 640 400" aria-hidden="true">
+    <defs>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fbfaf5" />
+        <stop offset="1" stop-color="#d9d8d0" />
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4b5a63" />
+        <stop offset="1" stop-color="#20282d" />
+      </linearGradient>
+    </defs>
+    <!-- floor and lift -->
+    <path d="M0 356H640V400H0Z" fill="#8f1f0c" />
+    <ellipse cx="320" cy="360" rx="250" ry="12" fill="#6f1607" />
+    <path d="M92 40H124V356H92Z M516 40H548V356H516Z" fill="#17191b" />
+    <path d="M116 40H124V356H116Z M540 40H548V356H540Z" fill="#33383c" />
+    <path d="M74 346H142V358H74Z M498 346H566V358H498Z" fill="#17191b" />
+    <path d="M84 30H132V44H84Z M508 30H556V44H508Z" fill="#ffc933" />
+    <path d="M100 226H250V240H100Z M390 226H540V240H390Z" fill="#ffc933" />
+    <path d="M100 236H250V240H100Z M390 236H540V240H390Z" fill="#c78f0b" />
+    <path d="M226 212H250V228H226Z M390 212H414V228H390Z" fill="#17191b" />
+    <!-- car -->
+    <path
+      d="M138 206C132 176 138 158 164 150L222 140C250 104 282 88 326 87H378C414 88 440 108 462 142L494 150C510 156 514 176 508 206Z"
+      fill="url(#body)"
+    />
+    <path d="M138 206C137 200 136 194 136 188H510C510 194 509 200 508 206Z" fill="#aeada4" />
+    <path
+      d="M242 141C264 114 288 102 320 101H330V143Z M342 101H376C404 102 424 118 442 145L342 143Z"
+      fill="url(#glass)"
+    />
+    <path d="M270 119C284 107 300 102 318 101L292 142H254Z" fill="#7b8b94" opacity=".55" />
+    <path
+      d="M336 146V196M232 150C226 164 228 184 236 196M452 150C458 164 458 180 452 194"
+      fill="none"
+      stroke="#a3a299"
+      stroke-width="2"
+    />
+    <path d="M350 158H372M250 158H272" stroke="#7d7c74" stroke-width="4" stroke-linecap="round" />
+    <path d="M140 166L166 158V172L138 178Z" fill="#ffe08a" />
+    <path d="M508 162L492 158V176H511Z" fill="#a11717" />
+    <!-- wheels hang a little lower on a lift -->
+    <g fill="#17191b">
+      <circle cx="198" cy="210" r="34" />
+      <circle cx="446" cy="210" r="34" />
+    </g>
+    <g fill="#c9c9c2">
+      <circle cx="198" cy="210" r="20" />
+      <circle cx="446" cy="210" r="20" />
+    </g>
+    <path
+      d="M198 192V228M180 210H216M185 197L211 223M211 197L185 223M446 192V228M428 210H464M433 197L459 223M459 197L433 223"
+      stroke="#6b6d6b"
+      stroke-width="4"
+    />
+    <!-- lamp and tool trolley -->
+    <path d="M320 240L268 356H372Z" fill="#ffe08a" opacity=".22" />
+    <path d="M300 236H340V244H300Z" fill="#17191b" />
+    <path d="M584 256H634V346H584Z" fill="#17191b" />
+    <path d="M590 264H628V282H590Z M590 288H628V306H590Z M590 312H628V338H590Z" fill="#3b4146" />
+    <path
+      d="M602 272H616M602 296H616M602 324H616"
+      stroke="#ffc933"
+      stroke-width="4"
+      stroke-linecap="round"
+    />
+    <path d="M588 346H600V358H588Z M618 346H630V358H618Z" fill="#33383c" />
+  </svg>
+</section>
+
+<section #book id="book" class="page">
+  <h2>What does your car need?</h2>
+  <p class="muted">Choose one or more services, or ask for a diagnosis.</p>
+  @if (services.error()) {
+    <p class="error">{{ services.error() }}</p>
+  }
+  <div class="options">
+    @for (s of services.value(); track s.id) {
+      <label [class.on]="isSelected(s.id)">
+        <input type="checkbox" [checked]="isSelected(s.id)" (change)="toggle(s.id)" />
+        <span class="text">
+          <strong>{{ s.name }}</strong>
+          <span>{{ s.description }}</span>
+        </span>
+        <span class="price">{{ s.price | money }}</span>
+      </label>
+    }
+    <label class="diagnosis" [class.on]="diagnosis()">
+      <input type="checkbox" [checked]="diagnosis()" (change)="toggleDiagnosis()" />
+      <span class="text">
+        <strong>Something else is wrong</strong>
+        <span>A mechanic examines the car, then sends you a quote to approve</span>
+      </span>
+      <span class="price">Diagnosis</span>
+    </label>
+  </div>
+
+  <div class="approve">
+    <p class="muted">Fixed prices include parts, labor and tax.</p>
+    @if (nothingChosen()) {
+      <p class="error" role="alert">Choose a service or a diagnosis first.</p>
+    } @else if (diagnosis()) {
+      <p class="sum">Quote after the diagnosis</p>
+    } @else if (selected().length) {
+      <p class="sum" aria-live="polite">
+        {{ selected().length }} {{ selected().length === 1 ? 'service' : 'services' }}
+        <strong>{{ total() | money }}</strong>
+      </p>
+    }
+    <button class="btn main" type="button" (click)="approve()">Approve</button>
+  </div>
+</section>

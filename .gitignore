@@ -1,0 +1,14 @@
+# Passwords of this machine. .env.example lists the names only.
+.env
+
+# Build output
+target/
+node_modules/
+dist/
+
+# Logs and editors
+*.log
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

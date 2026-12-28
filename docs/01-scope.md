@@ -25,13 +25,15 @@ Staff accounts are created in the Keycloak console, not in our application.
 | **Client approval** | Given by booking at the displayed price | Requested through the private link |
 | **Invoice** | Created from the quote when the work is finished | Same |
 
+Several fixed-price services can be booked together. A diagnosis is booked on its own.
+
 If a mechanic finds another problem during a fixed-price service, it becomes a new diagnosis visit.
 
 ## Version 1
 
 ### Must have
 
-1. Public booking form: fixed-price service or diagnosis, contact details, vehicle, preferred date.
+1. Public booking: one or several fixed-price services, or a diagnosis. Then a form with contact details, vehicle, preferred date.
 2. Private tracking page, opened from a link sent by email.
 3. Staff login with screens that depend on the role.
 4. Appointment handling: confirm, reject, check in the vehicle.
@@ -41,6 +43,7 @@ If a mechanic finds another problem during a fixed-price service, it becomes a n
 8. Parts catalogue, stock entries and automatic reservation.
 9. Invoice created on completion and viewable on screen.
 10. Emails to the client at each important step.
+11. Correction of a client's name, phone or email, by a manager only.
 
 ### If time remains, in this order
 
