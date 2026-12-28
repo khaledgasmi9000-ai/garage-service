@@ -31,6 +31,12 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
 	@Query("select o from RepairOrder o where o.appointment.customer.id = :customerId order by o.id desc")
 	List<RepairOrder> ofCustomer(long customerId);
 
+	record StatusCount(OrderStatus status, long number) {
+	}
+
+	@Query("select o.status, count(o) from RepairOrder o group by o.status")
+	List<StatusCount> countByStatus();
+
 	List<RepairOrder> findByAppointmentIn(Collection<Appointment> appointments);
 
 	Optional<RepairOrder> findByAppointmentId(long appointmentId);

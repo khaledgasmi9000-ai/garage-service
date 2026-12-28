@@ -8,6 +8,7 @@ import {
   Customer,
   CustomerDetail,
   CustomerInput,
+  Dashboard,
   Invoice,
   InvoiceSummary,
   OrderDetail,
@@ -70,6 +71,10 @@ export type OrderAction =
 export class WorkshopApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${GATEWAY}/api/workshop`;
+
+  dashboard() {
+    return this.http.get<Dashboard>(`${this.url}/dashboard`);
+  }
 
   mechanics() {
     return this.http.get<StaffMember[]>(`${this.url}/staff`, { params: { role: 'MECHANIC' } });
@@ -153,6 +158,9 @@ export class WorkshopApi {
   invoice(id: number) {
     return this.http.get<Invoice>(`${this.url}/invoices/${id}`);
   }
+  invoicePdf(id: number) {
+    return this.http.get(`${this.url}/invoices/${id}/pdf`, { responseType: 'blob' });
+  }
 
   settings() {
     return this.http.get<Settings>(`${this.url}/settings`);
@@ -167,8 +175,9 @@ export class InventoryApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${GATEWAY}/api/inventory/parts`;
 
-  parts(search: string, page = 0) {
-    return this.http.get<Page<Part>>(this.url, { params: { search, page, size: PAGE_SIZE } });
+  /** @param low only the parts to order */
+  parts(search: string, low = false, page = 0) {
+    return this.http.get<Page<Part>>(this.url, { params: { search, low, page, size: PAGE_SIZE } });
   }
   /** Every part, to choose from in a form. */
   allParts() {

@@ -23,6 +23,8 @@
 | One MySQL container, one database per service | Data stays separated with less memory and setup | One container per service |
 | Outbox table | No lost event if RabbitMQ is down | Publishing directly: simpler, but can lose events |
 | Fixed addresses through Docker Compose | Docker already resolves service names | Eureka: one more component without a need here |
+| API description written from the code (springdoc) | It cannot fall behind the code | A file written by hand |
+| PDF drawn by Workshop with OpenPDF | Free licence, no other program to install, and the invoice data is there | Printing the web page on the server: needs a browser in the container |
 | Separate Maven projects | Each service builds and deploys alone | Shared parent: couples the services |
 | Spring Boot 4.2.1 with Spring Cloud 2026.0.1 | Current versions, built to work together | Older versions: more examples, shorter support |
 | Java 21 | Long-term support, already installed | Newer version: nothing needed from it |

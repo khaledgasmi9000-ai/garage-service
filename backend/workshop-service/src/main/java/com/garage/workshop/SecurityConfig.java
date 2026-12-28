@@ -30,7 +30,7 @@ class SecurityConfig {
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(requests -> requests
-				.requestMatchers("/actuator/health", "/api/public/**").permitAll()
+				.requestMatchers("/actuator/health", "/api/docs/workshop", "/api/public/**").permitAll()
 				.requestMatchers("/api/workshop/**").hasAnyRole("MECHANIC", "MANAGER")
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(server -> server

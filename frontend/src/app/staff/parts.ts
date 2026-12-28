@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute } from '@angular/router';
 import { InventoryApi } from '../core/api';
 import { Auth } from '../core/auth';
 import { Part, PartInput, StockMovement } from '../core/models';
@@ -15,7 +17,16 @@ import { SearchBar } from '../shared/search-bar';
 const MOVEMENTS = { RECEIPT: 'Received', CONSUMPTION: 'Used', ADJUSTMENT: 'Corrected' };
 
 @Component({
-  imports: [DatePipe, Icon, MatInputModule, MoneyPipe, Pager, RowActions, SearchBar],
+  imports: [
+    DatePipe,
+    Icon,
+    MatInputModule,
+    MatSelectModule,
+    MoneyPipe,
+    Pager,
+    RowActions,
+    SearchBar,
+  ],
   template: `
     <div class="page">
       <div class="page-head">
@@ -38,6 +49,17 @@ const MOVEMENTS = { RECEIPT: 'Received', CONSUMPTION: 'Used', ADJUSTMENT: 'Corre
                 [value]="search.filters().text"
                 (input)="search.set({ text: $any($event.target).value })"
               />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Stock</mat-label>
+              <mat-select
+                [disabled]="!search.editing()"
+                [value]="search.filters().low"
+                (selectionChange)="search.set({ low: $event.value })"
+              >
+                <mat-option [value]="false">All parts</mat-option>
+                <mat-option [value]="true">Low stock</mat-option>
+              </mat-select>
             </mat-form-field>
           </div>
         </app-search-bar>
@@ -62,8 +84,8 @@ const MOVEMENTS = { RECEIPT: 'Received', CONSUMPTION: 'Used', ADJUSTMENT: 'Corre
                   </td>
                   <td class="num">
                     <span
-                      [class.low]="p.available <= p.lowStockThreshold"
-                      [class.none]="p.available === 0"
+                      [class.low]="p.active && p.available <= p.lowStockThreshold"
+                      [class.none]="p.active && p.available === 0"
                       >{{ p.available }}</span
                     >
                   </td>
@@ -139,8 +161,10 @@ export class Parts {
   private readonly actions = inject(Actions);
   protected readonly labels = MOVEMENTS;
   protected readonly search = tableSearch(
-    () => ({ text: '' }),
-    ({ text }, page) => this.api.parts(text, page),
+    () => ({ text: '', low: false }),
+    ({ text, low }, page) => this.api.parts(text, low, page),
+    // The dashboard and the low stock email open this page on the parts to order.
+    { low: inject(ActivatedRoute).snapshot.queryParamMap.get('low') === 'true' },
   );
   protected readonly opened = signal<{ partId: number; moves: StockMovement[] } | null>(null);
 

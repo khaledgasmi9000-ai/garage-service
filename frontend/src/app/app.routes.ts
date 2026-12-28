@@ -21,6 +21,12 @@ export const routes: Routes = [
         children: [],
       },
       {
+        path: 'dashboard',
+        title: 'Dashboard',
+        canActivate: manager,
+        loadComponent: () => import('./staff/dashboard').then((m) => m.DashboardPage),
+      },
+      {
         path: 'appointments',
         title: 'Appointments',
         canActivate: manager,

@@ -38,6 +38,7 @@ Read them in this order. If time is short, review 1, 4 and 10 first: they hold t
 | 9 | [Work plan](docs/09-work-plan.md) | What gets done when, within 48 hours? |
 | 10 | [Decisions](docs/10-decisions.md) | What was chosen, why, and what is still open? |
 | 11 | [Handover notes](docs/11-handover.md) | What is built, why, and what comes next? |
+| 12 | [Test plan](docs/12-test-plan.md) | How do I try every feature by hand? |
 
 ## Start
 
@@ -53,9 +54,12 @@ node infra/demo-data.mjs        (optional: invented parts, visits and repairs)
 | Address | What |
 |---|---|
 | http://localhost:4200 | Client site. The staff area is under `/staff` |
+| http://localhost:8080/api/docs | Description of the API, to read and try |
 | http://localhost:8025 | Every email the platform sends |
 | http://localhost:15672 | RabbitMQ console, user `garage` |
 | http://localhost:8180 | Keycloak console, user `admin` |
+
+On Windows, the `.bat` files of `scripts` do all this with a double-click: see [Shortcuts](docs/07-deployment.md#shortcuts-for-windows).
 
 Demo accounts: `sami` and `nour` (mechanics), `leila` (manager), `karim` (admin). Their password is `DEMO_PASSWORD` in `.env`.
 
@@ -75,8 +79,10 @@ garage-platform/
     keycloak-theme/        look of the sign-in page
     mysql/                 database and user creation
     smoke-test.mjs         checks sign-in and access on a running installation
+    token.mjs              prints a token to try the API page
     demo-data.mjs          fills an empty installation with invented data
     flow-test.mjs          runs both kinds of repair on it, for development
+  scripts/                 shortcuts for Windows: start, stop, logs, token...
   docker-compose.yml
   .env.example             variable names, without real secrets
 ```

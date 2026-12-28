@@ -68,6 +68,7 @@ class EmailWriter {
 					? toShop(e, "Parts missing: " + text(e, "orderNumber"),
 							e.get("missing").valueStream().map(JsonNode::asString).collect(Collectors.joining(", ")))
 					: null;
+			case "stock.low" -> lowStock(e.get("parts"));
 			default -> null;
 		});
 	}
@@ -84,6 +85,16 @@ class EmailWriter {
 	private Email toShop(JsonNode e, String subject, String message) {
 		return new Email(shopEmail, subject,
 				message + "\n\nOpen the order: " + webUrl + "/staff/orders/" + e.get("repairOrderId").asLong() + "\n");
+	}
+
+	private Email lowStock(JsonNode parts) {
+		String subject = parts.size() == 1 ? text(parts.get(0), "name") : parts.size() + " parts";
+		String list = parts.valueStream()
+			.map(part -> "- %s (%s): %d available, limit %d".formatted(text(part, "name"), text(part, "reference"),
+					part.get("available").asInt(), part.get("limit").asInt()))
+			.collect(Collectors.joining("\n"));
+		return new Email(shopEmail, "Low stock: " + subject,
+				"Time to order:\n\n" + list + "\n\nSee the parts to order: " + webUrl + "/staff/parts?low=true\n");
 	}
 
 	private static String text(JsonNode node, String field) {

@@ -63,6 +63,11 @@ public class Part {
 		return quantityOnHand - quantityReserved;
 	}
 
+	/** The shop should order it. A part that is no longer used does not count. */
+	public boolean isLow() {
+		return active && available() <= lowStockThreshold;
+	}
+
 	public Long id() {
 		return id;
 	}

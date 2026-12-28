@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.garage.workshop.common.PageResult;
 import com.garage.workshop.common.Paging;
 
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 
 @RestController
@@ -26,17 +27,20 @@ class OfferingController {
 		this.offerings = offerings;
 	}
 
+	@Operation(tags = "Client site", summary = "Fixed-price services with their prices")
 	@GetMapping("/api/public/services")
 	List<OfferingService.PublicOffering> bookable() {
 		return offerings.bookable();
 	}
 
+	@Operation(tags = "Services", summary = "Fixed-price services, including inactive ones")
 	@GetMapping("/api/workshop/services")
 	@PreAuthorize("hasRole('MANAGER')")
 	PageResult<OfferingService.OfferingView> list(Paging paging) {
 		return offerings.list(paging);
 	}
 
+	@Operation(tags = "Services", summary = "Create a service with its parts")
 	@PostMapping("/api/workshop/services")
 	@PreAuthorize("hasRole('MANAGER')")
 	@ResponseStatus(HttpStatus.CREATED)
@@ -44,6 +48,7 @@ class OfferingController {
 		return offerings.save(null, input);
 	}
 
+	@Operation(tags = "Services", summary = "Change or deactivate a service")
 	@PutMapping("/api/workshop/services/{id}")
 	@PreAuthorize("hasRole('MANAGER')")
 	OfferingService.OfferingView change(@PathVariable long id, @Valid @RequestBody OfferingInput input) {

@@ -51,6 +51,17 @@ garage:
   # Booking forms accepted from one address in 10 minutes.
   booking-limit: ${BOOKING_LIMIT:5}
 
+springdoc:
+  api-docs:
+    # Public, behind the gateway. Turn it off in a real installation.
+    enabled: ${API_DOCS:true}
+    path: /api/docs/workshop
+  default-produces-media-type: application/json
+  # Shows page and size as two parameters.
+  default-flat-param-object: true
+  # The errors are described in ApiDocs.
+  override-with-generic-response: false
+
 management:
   endpoints:
     web:

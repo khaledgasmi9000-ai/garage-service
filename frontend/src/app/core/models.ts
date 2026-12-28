@@ -226,6 +226,16 @@ export interface Invoice extends InvoiceSummary {
   taxAmount: number;
 }
 
+export interface Dashboard {
+  visitsToConfirm: number;
+  /** Confirmed for today, and not checked in yet. */
+  visitsToday: number;
+  /** Only the statuses with at least one repair. */
+  openOrders: Partial<Record<OrderStatus, number>>;
+  /** Oldest first, the current month last. Totals include tax. */
+  months: { month: string; invoices: number; total: number }[];
+}
+
 export interface Part {
   id: number;
   reference: string;

@@ -69,6 +69,9 @@ type Priced = Pick<Quote, 'lines' | 'subtotal' | 'taxRate' | 'taxAmount' | 'tota
       gap: 4px 28px;
       margin: 16px 12px 0 0;
     }
+    dl dt {
+      padding: 0;
+    }
     dd {
       margin: 0;
     }

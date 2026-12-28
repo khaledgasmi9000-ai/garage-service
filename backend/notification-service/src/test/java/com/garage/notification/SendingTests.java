@@ -48,7 +48,7 @@ class SendingTests {
 		await().atMost(Duration.ofSeconds(20)).until(() -> log(last).equals(List.of("SENT")));
 
 		assertThat(log(id)).containsExactly("SENT");
-		assertThat(inbox()).contains("\"messages_count\":2", "Quote approved: RO-1", "Quote approved: RO-2");
+		assertThat(inbox()).containsOnlyOnce("Quote approved: RO-1").contains("Quote approved: RO-2");
 	}
 
 	@Test
@@ -60,6 +60,15 @@ class SendingTests {
 
 		assertThat(rabbit.receive(Messaging.QUEUE + ".dlq", 20_000)).isNotNull();
 		assertThat(log(id)).containsOnly("FAILED").hasSize(3);
+	}
+
+	@Test
+	void lowStockReachesTheShop() {
+		String id = UUID.randomUUID().toString();
+		send(id, "stock.low", """
+				{"parts": [{"reference": "BLT", "name": "Belt", "available": 1, "limit": 2}]}""");
+		await().atMost(Duration.ofSeconds(20)).until(() -> log(id).equals(List.of("SENT")));
+		assertThat(inbox()).contains("Low stock: Belt");
 	}
 
 	private void quoteApproved(String id, String order) {

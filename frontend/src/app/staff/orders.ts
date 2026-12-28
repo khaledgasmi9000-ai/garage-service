@@ -2,27 +2,15 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { WorkshopApi } from '../core/api';
 import { Auth } from '../core/auth';
-import { OrderStatus } from '../core/models';
 import { refreshEvery, tableSearch } from '../core/ui';
 import { Pager } from '../shared/pager';
 import { Plate } from '../shared/plate';
 import { RowAction, RowActions } from '../shared/row-actions';
 import { SearchBar } from '../shared/search-bar';
-import { Status } from '../shared/status';
-
-const FILTERS: { label: string; statuses: OrderStatus[] }[] = [
-  { label: 'Diagnosis', statuses: ['RECEIVED', 'DIAGNOSED'] },
-  { label: 'Client approval', statuses: ['AWAITING_APPROVAL'] },
-  { label: 'Parts', statuses: ['APPROVED', 'WAITING_PARTS'] },
-  { label: 'Ready to start', statuses: ['READY_FOR_REPAIR'] },
-  { label: 'In repair', statuses: ['IN_PROGRESS'] },
-  { label: 'To collect', statuses: ['COMPLETED'] },
-  { label: 'Delivered', statuses: ['DELIVERED'] },
-  { label: 'Refused or cancelled', statuses: ['REFUSED', 'CANCELLED'] },
-];
+import { STAGES, Status } from '../shared/status';
 
 @Component({
   imports: [
@@ -131,18 +119,19 @@ export class Orders {
   protected readonly auth = inject(Auth);
   private readonly api = inject(WorkshopApi);
   private readonly router = inject(Router);
-  protected readonly labels = FILTERS.map((f) => f.label);
+  private readonly stage = inject(ActivatedRoute).snapshot.queryParamMap.get('stage');
+  protected readonly labels = STAGES.map((f) => f.label);
   protected readonly search = tableSearch(
     // No stage chosen means all of them.
     () => ({ text: '', stages: [] as string[] }),
     ({ text, stages }, page) =>
       this.api.orders(
         text,
-        FILTERS.filter((f) => !stages.length || stages.includes(f.label)).flatMap(
-          (f) => f.statuses,
-        ),
+        STAGES.filter((f) => !stages.length || stages.includes(f.label)).flatMap((f) => f.statuses),
         page,
       ),
+    // The dashboard opens this page on one stage.
+    this.labels.includes(this.stage ?? '') ? { stages: [this.stage!] } : {},
   );
 
   constructor() {

@@ -19,6 +19,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 			         coalesce(a.scheduledAt, a.preferredAt) desc, a.id""")
 	Page<Appointment> list(Instant from, Instant to, Pageable page);
 
+	long countByStatus(AppointmentStatus status);
+
+	/** Confirmed visits whose car has not arrived yet. */
+	@Query("""
+			select count(a) from Appointment a
+			where a.status = CONFIRMED and a.scheduledAt >= :from and a.scheduledAt < :before""")
+	long countExpected(Instant from, Instant before);
+
 	Optional<Appointment> findByTrackingToken(String token);
 
 }

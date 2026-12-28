@@ -5,6 +5,7 @@ import { Auth } from '../core/auth';
 import { Role } from '../core/models';
 
 const LINKS: { path: string; label: string; roles?: Role[] }[] = [
+  { path: 'dashboard', label: 'Dashboard', roles: ['MANAGER'] },
   { path: 'appointments', label: 'Appointments', roles: ['MANAGER'] },
   { path: 'orders', label: 'Repairs' },
   { path: 'parts', label: 'Parts' },

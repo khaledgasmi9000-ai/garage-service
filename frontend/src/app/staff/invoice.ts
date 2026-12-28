@@ -2,7 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicApi, WorkshopApi } from '../core/api';
-import { loader } from '../core/ui';
+import { Invoice } from '../core/models';
+import { Actions, loader, saveFile } from '../core/ui';
 import { Icon } from '../shared/icon';
 import { PriceTable } from '../shared/money';
 import { Plate } from '../shared/plate';
@@ -14,9 +15,19 @@ import { Plate } from '../shared/plate';
       @if (data.value(); as i) {
         <div class="page-head no-print">
           <a [routerLink]="['/staff/orders', i.repairOrderId]">Back to {{ i.orderNumber }}</a>
-          <button class="btn main" type="button" (click)="print()">
-            <app-icon name="print" />Print or save as PDF
-          </button>
+          <div class="row">
+            <button class="btn" type="button" (click)="print()">
+              <app-icon name="print" />Print
+            </button>
+            <button
+              class="btn main"
+              type="button"
+              [disabled]="actions.busy()"
+              (click)="download(i)"
+            >
+              <app-icon name="download" />Download PDF
+            </button>
+          </div>
         </div>
         <article class="panel stack">
           <header>
@@ -68,11 +79,18 @@ import { Plate } from '../shared/plate';
 export class InvoicePage implements OnInit {
   readonly id = input.required<string>();
   private readonly api = inject(WorkshopApi);
+  protected readonly actions = inject(Actions);
   protected readonly shop = inject(PublicApi).shop;
   protected readonly data = loader(() => this.api.invoice(Number(this.id())));
 
   ngOnInit() {
     this.data.reload();
+  }
+
+  protected download(invoice: Invoice) {
+    this.actions.run(this.api.invoicePdf(invoice.id), '', (file) =>
+      saveFile(file, `${invoice.number}.pdf`),
+    );
   }
 
   protected print() {

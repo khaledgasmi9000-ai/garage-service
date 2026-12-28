@@ -12,8 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.garage.workshop.common.PageResult;
 import com.garage.workshop.common.Paging;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+@Tag(name = "Customers")
 @RestController
 @RequestMapping("/api/workshop/customers")
 @PreAuthorize("hasRole('MANAGER')")
@@ -25,16 +28,20 @@ class CustomerController {
 		this.customers = customers;
 	}
 
+	@Operation(summary = "Find a customer")
 	@GetMapping
 	PageResult<CustomerService.CustomerRow> list(@RequestParam(defaultValue = "") String search, Paging paging) {
 		return customers.list(search, paging);
 	}
 
+	@Operation(summary = "Customer with vehicles and past repairs")
 	@GetMapping("/{id}")
 	CustomerService.CustomerDetail detail(@PathVariable long id) {
 		return customers.detail(id);
 	}
 
+	@Operation(summary = "Correct the name, phone or email",
+			description = "A new email renews the private links of open repairs.")
 	@PutMapping("/{id}")
 	CustomerService.CustomerDetail change(@PathVariable long id,
 			@Valid @RequestBody CustomerService.CustomerInput input) {

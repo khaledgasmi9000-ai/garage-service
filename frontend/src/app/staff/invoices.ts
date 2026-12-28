@@ -3,7 +3,8 @@ import { Component, inject } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { WorkshopApi } from '../core/api';
-import { dayEnd, dayStart, tableSearch } from '../core/ui';
+import { InvoiceSummary } from '../core/models';
+import { Actions, dayEnd, dayStart, saveFile, tableSearch } from '../core/ui';
 import { MoneyPipe } from '../shared/money';
 import { Pager } from '../shared/pager';
 import { Plate } from '../shared/plate';
@@ -75,7 +76,7 @@ import { SearchBar } from '../shared/search-bar';
                   <td><app-plate [number]="i.plateNumber" /></td>
                   <td class="num">{{ i.total | money }}</td>
                   <td class="actions">
-                    <app-row-actions [actions]="actionsFor(i.id)" [of]="i.number" />
+                    <app-row-actions [actions]="actionsFor(i)" [of]="i.number" />
                   </td>
                 </tr>
               } @empty {
@@ -103,17 +104,26 @@ import { SearchBar } from '../shared/search-bar';
 export class Invoices {
   private readonly api = inject(WorkshopApi);
   private readonly router = inject(Router);
+  private readonly actions = inject(Actions);
   protected readonly search = tableSearch(
     () => ({ text: '', from: '', to: '' }),
     ({ text, from, to }, page) => this.api.invoices(text, dayStart(from), dayEnd(to), page),
   );
 
-  protected actionsFor(id: number): RowAction[] {
+  protected actionsFor(invoice: InvoiceSummary): RowAction[] {
     return [
       {
         label: 'View invoice',
         icon: 'view',
-        run: () => this.router.navigate(['/staff/invoices', id]),
+        run: () => this.router.navigate(['/staff/invoices', invoice.id]),
+      },
+      {
+        label: 'Download PDF',
+        icon: 'download',
+        run: () =>
+          this.actions.run(this.api.invoicePdf(invoice.id), '', (file) =>
+            saveFile(file, `${invoice.number}.pdf`),
+          ),
       },
     ];
   }

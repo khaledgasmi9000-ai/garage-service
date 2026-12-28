@@ -75,6 +75,10 @@ abstract class ApiTest {
 		}
 	}
 
+	org.springframework.mock.web.MockHttpServletResponse download(User user, String path) throws Exception {
+		return mvc.perform(request(HttpMethod.GET, path).with(token(user))).andReturn().getResponse();
+	}
+
 	Answer get(User user, String path) {
 		return call(user, "GET", path, Map.of());
 	}

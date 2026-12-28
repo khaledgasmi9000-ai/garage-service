@@ -39,6 +39,10 @@ public class InvoiceService {
 			String vehicle, List<PriceLine> lines, BigDecimal subtotal, BigDecimal taxRate, BigDecimal taxAmount) {
 	}
 
+	/** @param total tax included */
+	public record Amount(Instant issuedAt, BigDecimal total) {
+	}
+
 	private final InvoiceRepository invoices;
 	private final DocumentNumbers numbers;
 	private final SettingsService settings;
@@ -70,6 +74,10 @@ public class InvoiceService {
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Invoice issue(RepairOrder order) {
 		return invoices.save(new Invoice(numbers.next("INV", settings.current().timeZone()), order, clock.instant()));
+	}
+
+	public List<Amount> amountsSince(Instant from) {
+		return invoices.amountsSince(from);
 	}
 
 	public Optional<Invoice> forOrder(long orderId) {

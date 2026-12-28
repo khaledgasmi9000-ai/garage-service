@@ -10,6 +10,7 @@ One Angular 22 application with two areas: a public one without login, and a sta
 | `/booking-sent` | "Check your inbox" confirmation | Public |
 | `/track/:token` | Repair progress, quote, approve or refuse | Public, with link |
 | `/staff` | Sends each role to its first screen | Staff |
+| `/staff/dashboard` | First screen of a manager: visits, repairs by stage, amounts invoiced, parts to order. Refreshed every 30 seconds | MANAGER |
 | `/staff/appointments` | Table of all visits with their status, filtered by dates. Confirm, check in, add walk-ins | MANAGER |
 | `/sign-in-error` | The account has no role, or the server does not answer | Public |
 | `/staff/orders` | One table, with a search field and a status list. A mechanic sees only their own | Staff |
@@ -18,7 +19,7 @@ One Angular 22 application with two areas: a public one without login, and a sta
 | `/staff/services` | Fixed-price services, their prices and parts. Editing opens a modal | MANAGER |
 | `/staff/customers` | Customer list. A click opens contact details, vehicles and past repairs in a modal. The contact details can be edited | MANAGER |
 | `/staff/invoices` | Issued invoices, with search and dates | MANAGER |
-| `/staff/invoices/:id` | Printable invoice | MANAGER, assigned MECHANIC |
+| `/staff/invoices/:id` | Invoice, to print or to download as a PDF | MANAGER, assigned MECHANIC |
 | `/staff/settings` | Shop settings | ADMIN |
 
 `/staff/orders/:id` is the most important screen. It shows only the actions allowed for the current status and role, so the user always knows what to do next.
@@ -52,7 +53,7 @@ The Appointments page is the reference.
 
 **Pages** (`shared/pager.ts`): 10 rows per page (`PAGE_SIZE` in `core/api.ts`), with the number of rows and Previous / Next buttons below the table. A new search starts at the first page.
 
-A page opens in stage 1 with its default filters. The automatic refresh stops during stage 2.
+A page opens in stage 1 with its default filters, or with those of the link that opened it: `/staff/orders?stage=To collect`, `/staff/parts?low=true`. The automatic refresh stops during stage 2.
 
 ## Folder structure
 

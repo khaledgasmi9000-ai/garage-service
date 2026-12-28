@@ -57,7 +57,9 @@ public class ReservationService {
 			}
 		}
 		if (missing.isEmpty()) {
+			var fine = PartService.notLow(locked.values());
 			reservation.lines().forEach(line -> locked.get(line.partId()).reserve(line.quantity()));
+			stock.warnIfLow(fine);
 			reservation.become(Status.RESERVED);
 			events.publish("parts.reserved", Map.of("repairOrderId", reservation.repairOrderId()));
 			return;

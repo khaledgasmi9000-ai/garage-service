@@ -3,6 +3,7 @@ package com.garage.workshop.appointment;
 import java.time.Instant;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,7 +23,7 @@ record BookingRequest(@NotNull(message = REQUIRED) BookingType type,
 		@NotBlank(message = REQUIRED) @Size(max = 30, message = "The number plate is too long.") String plateNumber,
 		@NotBlank(message = REQUIRED) @Size(max = 60, message = "The make is too long.") String make,
 		@NotBlank(message = REQUIRED) @Size(max = 60, message = "The model is too long.") String model,
-		Instant preferredAt, String website) {
+		Instant preferredAt, @Schema(hidden = true) String website) {
 
 	static final String REQUIRED = "Fill in all the required fields.";
 

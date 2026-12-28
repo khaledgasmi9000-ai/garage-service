@@ -71,8 +71,10 @@ export function loader<T>(source: () => Observable<T>) {
 export function tableSearch<F extends object, T>(
   defaults: () => F,
   source: (filters: F, page: number) => Observable<Page<T>>,
+  /** Filters of the first search, when a link of another page chose them. */
+  first: Partial<F> = {},
 ) {
-  const filters = signal(defaults());
+  const filters = signal({ ...defaults(), ...first });
   const editing = signal(false);
   const page = signal(0);
   const data = loader(() =>
@@ -127,6 +129,15 @@ export function refreshEvery(milliseconds: number, refresh: () => void) {
     if (!document.hidden) refresh();
   }, milliseconds);
   inject(DestroyRef).onDestroy(() => clearInterval(timer));
+}
+
+/** Gives a file received from the API to the browser, as a download. */
+export function saveFile(content: Blob, name: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 /** Limits of a day chosen with <input type="date">, as ISO texts. Empty stays empty. */

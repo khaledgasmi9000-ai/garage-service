@@ -5,6 +5,7 @@ import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -46,6 +47,7 @@ public class StockMovement {
 		this.createdAt = createdAt;
 	}
 
+	@Schema(name = "StockMovement")
 	record View(long id, Type type, int quantity, String reason, String createdBy, Instant createdAt) {
 	}
 

@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Staff")
 @RestController
 @RequestMapping("/api/workshop")
 class StaffController {
@@ -28,11 +32,13 @@ class StaffController {
 
 	}
 
+	@Operation(summary = "Current user", description = "Creates or updates their staff record.")
 	@GetMapping("/me")
 	StaffView me(JwtAuthenticationToken token) {
 		return StaffView.of(staff.register(CurrentUser.of(token)));
 	}
 
+	@Operation(summary = "Staff members with a role", description = "Someone appears after their first sign-in.")
 	@GetMapping("/staff")
 	@PreAuthorize("hasRole('MANAGER')")
 	List<StaffView> staff(@RequestParam StaffRole role) {

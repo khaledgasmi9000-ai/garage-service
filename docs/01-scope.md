@@ -45,12 +45,15 @@ If a mechanic finds another problem during a fixed-price service, it becomes a n
 10. Emails to the client at each important step.
 11. Correction of a client's name, phone or email, by a manager only.
 
-### If time remains, in this order
+### Added afterwards
 
 1. Invoice as a PDF.
-2. Manager dashboard: open orders by status, amounts invoiced, low stock.
+2. Manager dashboard: visits, open repairs by stage, amounts invoiced, parts to order.
 3. Low-stock email.
-4. Business client (B2B) accounts with visit and invoice history.
+
+### If time remains
+
+1. Business client (B2B) accounts with visit and invoice history.
 
 ### Not in version 1
 

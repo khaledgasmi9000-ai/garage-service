@@ -113,7 +113,7 @@ All events go through one topic exchange, `garage.events`. The event name is the
 | `parts.unavailable` | Inventory | | Moves to `WAITING_PARTS` | Emails the shop |
 | `repair.completed` | Workshop | Consumes the reservation | | Emails the client that the car is ready |
 | `order.cancelled` | Workshop | Releases the reservation | | Emails the client |
-| `stock.low` (if time remains) | Inventory | | | Emails the shop |
+| `stock.low` | Inventory | | | Emails the shop the parts to order |
 
 | Queue | Receives |
 |---|---|
@@ -141,6 +141,8 @@ Each queue has its own dead-letter queue, named with a `.dlq` suffix, and one co
 ```
 
 `parts.unavailable` lists the missing parts with their names, so that Workshop can show them. It is sent again only when that list changes, with `first` set to false: the screen is updated, but the shop gets one email per order.
+
+`stock.low` is sent once, when the available quantity of a part goes from above its limit to the limit or below, after a reservation or a correction. It is sent again only if the part was above its limit in between. The parts of one repair are in one event.
 
 Events carry what the receivers need, so Notification never has to call another service.
 

@@ -10,7 +10,9 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 | Frontend | Connected to the real API and to Keycloak. Design approved on 2026-12-28 |
 | Backend | Complete for version 1: Workshop, Inventory, Notification, gateway |
 | Docker | Everything starts with one command, from empty volumes. Demo data comes from a script |
-| Not built | OpenAPI description, `stock.low` event, PDF invoice from the server |
+| API description | At http://localhost:8080/api/docs, written from the code |
+| Added after version 1 | API page, dashboard, PDF invoice, low-stock email |
+| Not built | Business client (B2B) accounts |
 
 ## Working agreements with the owner
 
@@ -63,7 +65,7 @@ The first screens ran on an API simulated in the browser, `src/app/mock/`. It wa
 - The order refreshes every 4 seconds, except while the quote is being edited, to protect typed text.
 - Small forms and confirmations share `shared/form-dialog.ts`. A dialog stays open with its content if saving fails.
 - Customers are matched by email at check-in. The manager can choose to create a new record instead.
-- "Print or save as PDF" uses the browser's print function. A PDF made by the server is still optional.
+- "Print" uses the browser's print function. The PDF made by the server came in part 13.
 
 ## Design
 
@@ -276,6 +278,82 @@ The invoice was printed to PDF with Edge: one A4 page.
 
 **Not checked:** other browsers, screen readers, a real mail server.
 
+## Part 10: API description (2026-12-28)
+
+**Built:** springdoc 3.3.1 in Workshop and Inventory (`ApiDocs.java` in each), Swagger UI in the gateway, `infra/token.mjs`. How to use it: [Trying the API](05-api.md#trying-the-api).
+
+**Decisions**
+
+- Each service describes itself, and the gateway only shows the page. There is still one address, so the browser needs no extra permission.
+- The role shown is read from the `@PreAuthorize` rule of the endpoint, so it cannot disagree with it. "Assigned to the repair" is checked inside the services: that text is written by hand in `@Operation`.
+- The page is public, because it holds no data and every call still needs its token. A real installation should turn it off: `API_DOCS=false`.
+- The page takes a pasted token instead of opening the Keycloak sign-in. Signing in from the page would need another return address in the realm, which is only imported on the first start.
+- The hidden field that catches bots is left out of the description.
+
+**Checked on 2026-12-28**
+
+- 63 backend tests pass (Workshop 41, Inventory 9, Notification 6, Gateway 7). Notification did not change and was not run again. One new test fails if an endpoint has no description.
+- The 42 endpoints and their roles match [API](05-api.md).
+- On the running platform: `smoke-test.mjs`, the page in the browser, and the page turned off (404).
+
+**To know:** a new endpoint needs `@Operation(summary = ...)`, and `@Tag` on its class.
+
+## Part 11: shortcuts (2026-12-28)
+
+**Built:** `scripts/`, one `.bat` file per command. The list is in [Deployment](07-deployment.md#shortcuts-for-windows).
+
+**Decisions**
+
+- Restarting means stopping, then `docker compose up`, and not `docker compose restart`: that one ignores the order, and the services fail until MySQL answers.
+- `reset-data` is the only one that erases something. It asks to type `ERASE`.
+- No script holds or shows a password.
+- Programs of the current folder are called with `.\`: some Windows settings refuse them otherwise.
+
+**Checked on 2026-12-28:** `stop-all`, `restart-all`, `reset-data`, `dev-infra`, `stop-service` and `rebuild-service` as a dry run only. `open-pages` was not run. The others were run for real.
+
+## Part 12: low-stock email (2026-12-28)
+
+**Built:** the `stock.low` event (`PartService.warnIfLow`), its email (`EmailWriter.lowStock`), and the `low` filter of the parts list.
+
+**Decisions**
+
+- "Low" means that the available quantity, without the reserved one, is at the limit or below: the same rule as the yellow mark on the screen (`Part.isLow`). Inactive parts never count.
+- The email is sent when the limit is crossed, and not again while the part stays low. Nothing is stored for this: the code compares before and after, while the row is locked.
+- A new part starts empty, so it gives no email until it has been above its limit once. Raising the limit of a part sends nothing either: the person doing it sees the result.
+- One email for all the parts of a repair, not one per part.
+
+## Part 13: PDF invoice (2026-12-28)
+
+**Built:** `InvoicePdf.java`, `GET /api/workshop/invoices/{id}/pdf`, and "Download PDF" on the invoice and in the list.
+
+**Decisions**
+
+- OpenPDF 3.0.8, drawn in Java. The file is made on request and never stored: an invoice cannot change.
+- The name, address and phone of the shop are the current ones, as on the screen. They are not copied into the invoice.
+- The DejaVu fonts hold Latin and Arabic letters, for the names of the clients. They come from `jasperreports-fonts`, used only for its font files.
+- The number plate is written as text (`187 TU 902`), without the drawing of the screen.
+- The website asks for the file with its token, then gives it to the browser. A plain link could not carry the token.
+
+## Part 14: dashboard (2026-12-28)
+
+**Built:** `DashboardController.java`, `staff/dashboard.ts`.
+
+**Decisions**
+
+- It is now the first screen of managers. Mechanics still start on Repairs.
+- Workshop does not ask Inventory for the low stock: the page calls both. If Inventory is down, only that block shows an error.
+- Repairs are grouped by the stages of the Repairs filter (`STAGES` in `shared/status.ts`), so that a link opens the same rows as the number.
+- Months follow the time zone of the shop. The amounts include tax, and only count issued invoices.
+- Every bar has its name and its value next to it: no colour or hover is needed to read it.
+
+**Checked on 2026-12-28 for parts 12 to 14**
+
+- 76 backend tests (Workshop 48, Inventory 13, Notification 8, Gateway 7) and 9 frontend tests pass. The gateway did not change and was not run again.
+- In Edge: both roles, the links of the dashboard, both downloads, and the dashboard at 1280, 1024 and 390 px. The PDF was read by eye, with an Arabic name.
+- The low-stock email is checked by the tests in two halves, the event in Inventory and the email in Notification. The whole chain was not run on the running platform, to leave its data alone: it is test 31 of the [Test plan](12-test-plan.md).
+
+**Also fixed:** the labels of the totals were not aligned on quotes and invoices.
+
 ## Differences from the approved documents
 
 Found while building, and already added to the documents:
@@ -287,5 +365,5 @@ Found while building, and already added to the documents:
 
 ## Next steps
 
-1. Rehearse the demo twice, as planned in [Work plan](09-work-plan.md).
+1. Rehearse the demo twice, as planned in [Work plan](09-work-plan.md). The [Test plan](12-test-plan.md) lists what to try.
 2. Before a real installation, follow the list at the end of [Security](06-security.md).

@@ -25,14 +25,26 @@ spring:
             - id: workshop
               uri: ${WORKSHOP_URL:http://localhost:8081}
               predicates:
-                - Path=/api/public/**,/api/workshop/**
+                - Path=/api/public/**,/api/workshop/**,/api/docs/workshop
             - id: inventory
               uri: ${INVENTORY_URL:http://localhost:8082}
               predicates:
-                - Path=/api/inventory/**
+                - Path=/api/inventory/**,/api/docs/inventory
 
 garage:
   web-origin: ${WEB_ORIGIN:http://localhost:4200}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS:true}
+  swagger-ui:
+    # The page that shows the descriptions written by the services.
+    enabled: ${API_DOCS:true}
+    path: /api/docs
+    urls-primary-name: Workshop
+    urls:
+      - { name: Workshop, url: /api/docs/workshop }
+      - { name: Inventory, url: /api/docs/inventory }
 
 management:
   endpoints:

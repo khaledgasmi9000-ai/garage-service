@@ -1,6 +1,7 @@
 package com.garage.workshop.invoice;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -19,6 +20,9 @@ interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 			       or locate(:key, replace(replace(replace(lower(i.plateNumber), ' ', ''), '-', ''), 'tu', '')) > 0)
 			order by i.id desc""")
 	Page<Invoice> search(String key, Instant from, Instant to, Pageable page);
+
+	@Query("select i.issuedAt, i.total from Invoice i where i.issuedAt >= :from")
+	List<InvoiceService.Amount> amountsSince(Instant from);
 
 	Optional<Invoice> findByRepairOrderId(long repairOrderId);
 

@@ -20,6 +20,8 @@ import com.garage.inventory.part.PartService.PartInput;
 import com.garage.inventory.part.PartService.PartView;
 import com.garage.inventory.reservation.ReservationService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,6 +30,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+@Tag(name = "Parts")
 @RestController
 @RequestMapping("/api/inventory/parts")
 class PartController {
@@ -53,16 +56,20 @@ class PartController {
 		this.reservations = reservations;
 	}
 
+	@Operation(summary = "Search the parts, with their available stock", description = "`low` keeps the parts to order.")
 	@GetMapping
-	PageResult<PartView> list(@RequestParam(defaultValue = "") String search, Paging paging) {
-		return parts.list(search, paging);
+	PageResult<PartView> list(@RequestParam(defaultValue = "") String search,
+			@RequestParam(defaultValue = "false") boolean low, Paging paging) {
+		return parts.list(search, low, paging);
 	}
 
+	@Operation(summary = "One part")
 	@GetMapping("/{id}")
 	PartView one(@PathVariable long id) {
 		return parts.one(id);
 	}
 
+	@Operation(summary = "Create a part")
 	@PostMapping
 	@PreAuthorize("hasRole('MANAGER')")
 	@ResponseStatus(HttpStatus.CREATED)
@@ -70,12 +77,14 @@ class PartController {
 		return parts.save(null, input);
 	}
 
+	@Operation(summary = "Change or deactivate a part")
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('MANAGER')")
 	PartView change(@PathVariable long id, @Valid @RequestBody PartInput input) {
 		return parts.save(id, input);
 	}
 
+	@Operation(summary = "Record received stock")
 	@PostMapping("/{id}/receipts")
 	@PreAuthorize("hasRole('MANAGER')")
 	PartView receive(@PathVariable long id, @Valid @RequestBody Receipt body, JwtAuthenticationToken token) {
@@ -84,6 +93,7 @@ class PartController {
 		return parts.one(id);
 	}
 
+	@Operation(summary = "Correct the stock, with a reason")
 	@PostMapping("/{id}/adjustments")
 	@PreAuthorize("hasRole('MANAGER')")
 	PartView adjust(@PathVariable long id, @Valid @RequestBody Adjustment body, JwtAuthenticationToken token) {
@@ -95,6 +105,7 @@ class PartController {
 		return parts.one(id);
 	}
 
+	@Operation(summary = "Stock history")
 	@GetMapping("/{id}/movements")
 	@PreAuthorize("hasRole('MANAGER')")
 	PageResult<StockMovement.View> movements(@PathVariable long id, Paging paging) {

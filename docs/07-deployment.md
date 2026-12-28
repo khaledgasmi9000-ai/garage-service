@@ -31,7 +31,7 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 | Container | Image | Address on the machine |
 |---|---|---|
 | `frontend` | Built here (Nginx with the Angular files) | http://localhost:4200 |
-| `gateway` | Built here | http://localhost:8080 |
+| `gateway` | Built here | http://localhost:8080, API page at http://localhost:8080/api/docs |
 | `workshop-service` | Built here | Internal only |
 | `inventory-service` | Built here | Internal only |
 | `notification-service` | Built here | Internal only |
@@ -60,6 +60,27 @@ node infra/demo-data.mjs    (optional)
 - **The first start takes a few minutes**: Keycloak creates its tables, which took about 2 minutes on the development machine.
 - Flyway creates the tables of the services on first start.
 - Data survives restarts in Docker volumes. `docker compose down -v` erases it.
+
+## Shortcuts for Windows
+
+The `scripts` folder holds one `.bat` file per command. Double-click it, or run it from a terminal. Where a service or a user is needed, add its name (`scripts\logs.bat gateway`) or choose it in the list.
+
+| File | What it does |
+|---|---|
+| `start-all`, `stop-all`, `restart-all` | The whole platform. The data is kept, but stopping Mailpit empties the test inbox |
+| `status` | Which containers run |
+| `start-service`, `stop-service`, `restart-service` | One container |
+| `logs` | Follows the log of one container |
+| `open-pages` | Opens the pages of the demo in the browser |
+| `token` | Copies a token to the clipboard, for the [API page](05-api.md#trying-the-api) |
+| `demo-rabbitmq-off`, `demo-rabbitmq-on` | The failure shown in the demo |
+| `queues` | Messages waiting in RabbitMQ, dead letters included |
+| `check` | Sign-in, roles and refused tokens, on the running platform |
+| `reset-data` | **Erases all the data**, then loads the demo data. Asks first |
+| `rebuild-service` | Builds one service again after a change in its code |
+| `dev-infra` | Runs only MySQL, RabbitMQ, Keycloak and Mailpit in Docker |
+| `dev-run` | Runs one service, or the website, from its source code |
+| `test-all` | Every automatic test |
 
 ## Daily development
 

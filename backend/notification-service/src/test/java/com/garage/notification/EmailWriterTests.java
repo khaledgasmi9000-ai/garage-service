@@ -47,4 +47,14 @@ class EmailWriterTests {
 		assertThat(writer.write("parts.unavailable", JsonMapper.shared().readTree("{" + parts + "false}"))).isEmpty();
 	}
 
+	@Test
+	void lowStockListsThePartsToOrder() {
+		String belt = "{\"reference\": \"BLT\", \"name\": \"Belt\", \"available\": 1, \"limit\": 2}";
+		var one = write("stock.low", "\"parts\": [" + belt + "]");
+		assertThat(one.to()).isEqualTo("shop@garage.example");
+		assertThat(one.subject()).isEqualTo("Low stock: Belt");
+		assertThat(one.body()).contains("- Belt (BLT): 1 available, limit 2", "http://web.example/staff/parts?low=true");
+		assertThat(write("stock.low", "\"parts\": [" + belt + "," + belt + "]").subject()).isEqualTo("Low stock: 2 parts");
+	}
+
 }

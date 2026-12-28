@@ -21,8 +21,8 @@ class Messaging {
 	static final String EXCHANGE = "garage.events";
 	static final String QUEUE = "notification.events";
 
-	private static final List<String> EVENTS = List.of("appointment.*", "tracking.*", "quote.*", "parts.unavailable", "repair.completed",
-			"order.cancelled");
+	private static final List<String> EVENTS = List.of("appointment.*", "tracking.*", "quote.*", "parts.unavailable", "stock.low",
+			"repair.completed", "order.cancelled");
 
 	@Bean
 	Declarables topology() {

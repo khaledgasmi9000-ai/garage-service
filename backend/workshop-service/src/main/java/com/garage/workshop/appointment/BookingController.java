@@ -6,10 +6,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /** The public form. The answer never holds the private link: it is only sent by email. */
+@Tag(name = "Client site")
 @RestController
 class BookingController {
 
@@ -21,6 +24,8 @@ class BookingController {
 		this.limit = limit;
 	}
 
+	@Operation(summary = "Send the booking form",
+			description = "`FIXED_PRICE` needs one or more `serviceIds`, `DIAGNOSIS` needs a `problem`. The private link is only sent by email.")
 	@PostMapping("/api/public/appointments")
 	@ResponseStatus(HttpStatus.CREATED)
 	void book(@Valid @RequestBody BookingRequest request, HttpServletRequest http) {

@@ -3,6 +3,7 @@ package com.garage.workshop.order;
 import java.math.BigDecimal;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -19,6 +20,7 @@ record QuoteDraft(
 	static final String CHECK = "Check the description, quantity and price of each line.";
 
 	/** For a part, only the id and the quantity count: its name and price come from Inventory. */
+	@Schema(name = "QuoteLine")
 	record Line(@NotNull(message = CHECK) PriceLine.Type type, Long partId,
 			@Size(max = 255, message = CHECK) String description,
 			@NotNull(message = CHECK) @Positive(message = CHECK) @Digits(integer = 5, fraction = 3, message = CHECK) BigDecimal quantity,

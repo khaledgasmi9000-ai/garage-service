@@ -2,8 +2,10 @@ package com.garage.inventory.part;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.garage.inventory.common.PageResult;
 import com.garage.inventory.common.Paging;
 import com.garage.inventory.common.Problem;
+import com.garage.inventory.events.Events;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -45,16 +48,18 @@ public class PartService {
 
 	private final PartRepository parts;
 	private final MovementRepository movements;
+	private final Events events;
 	private final Clock clock;
 
-	PartService(PartRepository parts, MovementRepository movements, Clock clock) {
+	PartService(PartRepository parts, MovementRepository movements, Events events, Clock clock) {
 		this.parts = parts;
 		this.movements = movements;
+		this.events = events;
 		this.clock = clock;
 	}
 
-	PageResult<PartView> list(String search, Paging paging) {
-		return PageResult.of(parts.search(search.trim().toLowerCase(Locale.ROOT), paging.request()), PartView::of);
+	PageResult<PartView> list(String search, boolean low, Paging paging) {
+		return PageResult.of(parts.search(search.trim().toLowerCase(Locale.ROOT), low, paging.request()), PartView::of);
 	}
 
 	PartView one(long id) {
@@ -91,7 +96,9 @@ public class PartService {
 
 	private PartView change(long id, StockMovement.Type type, int quantity, String reason, String by) {
 		Part part = locked(id);
+		var fine = notLow(List.of(part));
 		part.add(quantity);
+		warnIfLow(fine);
 		movements.save(new StockMovement(id, type, quantity, reason, by, clock.instant()));
 		return PartView.of(part);
 	}
@@ -102,6 +109,23 @@ public class PartService {
 		part.consume(quantity);
 		movements.save(new StockMovement(part.id(), StockMovement.Type.CONSUMPTION, -quantity, orderNumber, "System",
 				clock.instant()));
+	}
+
+	/** To call before the stock goes down: the parts that warnIfLow must then look at. */
+	public static List<Part> notLow(Collection<Part> parts) {
+		return parts.stream().filter(part -> !part.isLow()).toList();
+	}
+
+	/** Tells the shop once, when a part reaches its limit, and not again while it stays low. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void warnIfLow(List<Part> wereFine) {
+		var low = wereFine.stream().filter(Part::isLow)
+			.map(part -> Map.of("reference", part.reference(), "name", part.name(), "available", part.available(),
+					"limit", part.lowStockThreshold()))
+			.toList();
+		if (!low.isEmpty()) {
+			events.publish("stock.low", Map.of("parts", low));
+		}
 	}
 
 	private Part locked(long id) {

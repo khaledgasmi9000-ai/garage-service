@@ -10,6 +10,7 @@ x-token-check: &token-check
   # The browser sees Keycloak on localhost, the services through the Docker network.
   JWT_ISSUER: http://localhost:8180/realms/garage
   JWT_KEYS: http://keycloak:8080/realms/garage/protocol/openid-connect/certs
+  API_DOCS: ${API_DOCS:-true}
 
 services:
   mysql:

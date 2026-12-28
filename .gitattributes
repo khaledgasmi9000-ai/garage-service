@@ -4,3 +4,4 @@
 Dockerfile text eol=lf
 mvnw text eol=lf
 *.template text eol=lf
+*.bat text eol=crlf

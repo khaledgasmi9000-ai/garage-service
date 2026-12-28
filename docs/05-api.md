@@ -9,6 +9,7 @@ Every URL below is called through the gateway at `http://localhost:8080`.
 | `/api/public/**` | Workshop | No |
 | `/api/workshop/**` | Workshop | Yes |
 | `/api/inventory/**` | Inventory | Yes |
+| `/api/docs` | The gateway itself: [description of the API](#trying-the-api) | No |
 
 Notification has no API. Anything else returns 404.
 
@@ -34,6 +35,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 | Method and path | Purpose | Roles |
 |---|---|---|
 | `GET /api/workshop/me` | Current user. Creates or updates their `staff_member` record | All staff |
+| `GET /api/workshop/dashboard` | Visits to confirm and expected today, open repairs by status, amounts invoiced in the last six months | MANAGER |
 | `GET /api/workshop/staff?role=MECHANIC` | Mechanics available for assignment. A mechanic appears after their first sign-in | MANAGER |
 | `GET /api/workshop/appointments` | List, filtered with `from` and `to`. Visits needing an action come first, then the others, latest first | MANAGER |
 | `POST /api/workshop/appointments` | Create a walk-in | MANAGER |
@@ -60,6 +62,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `POST /api/workshop/repair-orders/{id}/cancel` | Cancel the order | MANAGER |
 | `GET /api/workshop/invoices` | List, filtered with `search` (invoice number, client or plate), `from` and `to` | MANAGER |
 | `GET /api/workshop/invoices/{id}` | Invoice details | MANAGER, assigned MECHANIC |
+| `GET /api/workshop/invoices/{id}/pdf` | The invoice as a PDF file | MANAGER, assigned MECHANIC |
 | `GET /api/workshop/settings` | Shop settings. Mechanics need the tax and labor rates to write a quote | All staff |
 | `PUT /api/workshop/settings` | Change the settings | ADMIN |
 
@@ -67,7 +70,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 
 | Method and path | Purpose | Roles |
 |---|---|---|
-| `GET /api/inventory/parts?search=` | Search parts, with available stock | All staff |
+| `GET /api/inventory/parts?search=` | Search parts, with available stock. `low=true` keeps the parts to order | All staff |
 | `GET /api/inventory/parts/{id}` | One part. Also called by Workshop | All staff |
 | `POST /api/inventory/parts` | Create a part | MANAGER |
 | `PUT /api/inventory/parts/{id}` | Change a part or deactivate it | MANAGER |
@@ -104,4 +107,15 @@ When Workshop calls Inventory, it passes on the token of the signed-in user.
 | 429 | Too many booking requests from one address |
 | 503 | A service cannot be reached |
 
-An OpenAPI description, through springdoc, is planned but not built.
+## Trying the API
+
+The page http://localhost:8080/api/docs describes every endpoint (OpenAPI, shown with Swagger UI). Choose Workshop or Inventory at the top, open an endpoint, press **Try it out**, then **Execute**. It works on the real data.
+
+Endpoints with a lock need a token:
+
+1. Run `node infra/token.mjs leila`, with the name of any demo account.
+2. Press **Authorize**, paste the token, and press Authorize again. It lasts 5 minutes.
+
+The descriptions alone, for other tools: `/api/docs/workshop` and `/api/docs/inventory`.
+
+The page is written from the code of the services, roles included. For an endpoint open to a mechanic, it also says when that mechanic must be the assigned one. `API_DOCS=false` in `.env` turns it off.

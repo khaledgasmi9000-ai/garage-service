@@ -107,9 +107,7 @@ export const staffGuard: CanActivateFn = async (_route, state) => {
 
 /** Sends each role to its first screen. */
 export const startGuard: CanActivateFn = () =>
-  inject(Router).createUrlTree([
-    inject(Auth).isManager() ? '/staff/appointments' : '/staff/orders',
-  ]);
+  inject(Router).createUrlTree([inject(Auth).isManager() ? '/staff/dashboard' : '/staff/orders']);
 
 /** Hides screens for comfort. The services enforce the real rules. */
 export const roleGuard =

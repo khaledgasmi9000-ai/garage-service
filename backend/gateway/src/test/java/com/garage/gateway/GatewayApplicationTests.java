@@ -96,4 +96,14 @@ class GatewayApplicationTests {
 			.exchange().expectStatus().isForbidden();
 	}
 
+	@Test
+	void theApiPageIsPublicAndListsBothServices() {
+		client.get().uri("/api/docs").exchange().expectStatus().is3xxRedirection();
+		client.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk()
+			.expectBody(String.class)
+			.value(config -> assertThat(config).contains("/api/docs/workshop", "/api/docs/inventory"));
+		client.get().uri("/api/docs/workshop").exchange().expectStatus().isOk();
+		client.get().uri("/api/docs/inventory").exchange().expectStatus().isOk();
+	}
+
 }

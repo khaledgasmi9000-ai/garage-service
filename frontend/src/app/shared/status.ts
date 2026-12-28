@@ -23,6 +23,18 @@ const STATUS: Record<OrderStatus | AppointmentStatus, [label: string, tone: Tone
 
 export const statusLabel = (status: OrderStatus | AppointmentStatus) => STATUS[status][0];
 
+/** The stages a manager thinks in, for the filter of the repairs and the dashboard. */
+export const STAGES: { label: string; statuses: OrderStatus[] }[] = [
+  { label: 'Diagnosis', statuses: ['RECEIVED', 'DIAGNOSED'] },
+  { label: 'Client approval', statuses: ['AWAITING_APPROVAL'] },
+  { label: 'Parts', statuses: ['APPROVED', 'WAITING_PARTS'] },
+  { label: 'Ready to start', statuses: ['READY_FOR_REPAIR'] },
+  { label: 'In repair', statuses: ['IN_PROGRESS'] },
+  { label: 'To collect', statuses: ['COMPLETED'] },
+  { label: 'Delivered', statuses: ['DELIVERED'] },
+  { label: 'Refused or cancelled', statuses: ['REFUSED', 'CANCELLED'] },
+];
+
 @Component({
   selector: 'app-status',
   template: `<span [class]="'badge ' + tone()">{{ label() }}</span>`,
