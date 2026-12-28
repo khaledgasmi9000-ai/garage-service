@@ -14,12 +14,11 @@ Checked on 2026-12-27.
 | Virtualization | Active | OK |
 | Memory | 31.7 GB, 12.6 GB free | OK |
 | Disk | C: 31 GB free, D: 389 GB free | Store Docker data on D: |
-| **WSL 2** | **Not installed** | **To install** |
-| **Docker Desktop** | **Not installed** | **To install** |
+| WSL 2 and Docker Desktop | Installed on 2026-12-28, data stored on D: | OK |
 
 MySQL 8.4 is installed as a Windows service, but it is stopped and the project does not use it.
 
-### Installing what is missing
+### Installing Docker on another machine
 
 1. Open PowerShell **as administrator** and run `wsl --install --no-distribution`.
 2. Restart Windows.
@@ -50,11 +49,15 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 ```text
 copy .env.example .env      (then fill in the values)
 docker compose up -d --build
+node infra/smoke-test.mjs
 ```
 
+The last command checks the result: it signs in with the four demo accounts and calls the API through the gateway.
+
 - Health checks make the services wait for MySQL, RabbitMQ and Keycloak.
-- Flyway creates the tables on first start.
-- A `demo` profile loads sample parts, appointments and repairs.
+- **The first start takes a few minutes**: Keycloak creates its tables, which took about 2 minutes on the development machine.
+- Flyway creates the tables of the services on first start.
+- Later, a `demo` profile will load sample parts, appointments and repairs.
 - Data survives restarts in Docker volumes. `docker compose down -v` erases it.
 
 ## Daily development
@@ -65,7 +68,9 @@ Rebuilding containers after every change is slow. Run only the infrastructure in
 docker compose up -d mysql rabbitmq keycloak mailpit
 ```
 
-The services then start with `mvnw spring-boot:run` on ports 8081 (Workshop), 8082 (Inventory) and 8083 (Notification), with the gateway on 8080. Angular runs with `ng serve` on 4200. RabbitMQ also needs port 5672 opened in this mode.
+They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory) and 8083 (Notification), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`).
+
+Only `gateway` and the infrastructure open a port, and only for this machine (`127.0.0.1`). The gateway container calls the service containers, so run the gateway on the machine too when a service runs there.
 
 ## Selling to a shop
 

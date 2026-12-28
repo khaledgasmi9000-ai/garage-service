@@ -2,7 +2,7 @@
 
 A web platform for a vehicle repair shop. It follows a car from the booking request to the invoice.
 
-> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend is being built. See the [handover notes](docs/11-handover.md).
+> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend skeleton runs in Docker: gateway, three services, Keycloak, RabbitMQ and MySQL. The business API comes next. See the [handover notes](docs/11-handover.md).
 
 - **Clients** book a fixed-price service or a diagnosis on a public page, then follow the repair through a private link.
 - **Staff** (mechanics, managers, admin) sign in to handle appointments, repairs, parts and invoices.
@@ -39,7 +39,21 @@ Read them in this order. If time is short, review 1, 4 and 10 first: they hold t
 | 10 | [Decisions](docs/10-decisions.md) | What was chosen, why, and what is still open? |
 | 11 | [Handover notes](docs/11-handover.md) | What is built, why, and what comes next? |
 
-## Planned repository layout
+## Start
+
+Needs Docker, and Node.js for the frontend. Details in [Deployment](docs/07-deployment.md).
+
+```text
+copy .env.example .env          (then fill in the values)
+docker compose up -d --build
+node infra/smoke-test.mjs       (checks sign-in and token checks)
+
+cd frontend
+npm install
+npx ng serve                    (http://localhost:4200, still with simulated data)
+```
+
+## Repository layout
 
 ```text
 garage-platform/
@@ -53,6 +67,7 @@ garage-platform/
   infra/
     keycloak/              realm definition: roles, client, demo users
     mysql/                 database and user creation
+    smoke-test.mjs         checks a running installation
   docker-compose.yml
   .env.example             variable names, without real secrets
 ```

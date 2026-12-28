@@ -8,11 +8,13 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 |---|---|
 | Architecture documents | Approved on 2026-12-28 |
 | Frontend | All version 1 screens work with a simulated API. Design approved on 2026-12-28 |
-| Backend, Docker, Keycloak, RabbitMQ | Not started. The owner wants the design settled first |
+| Backend skeleton | Runs in Docker: MySQL, RabbitMQ, Keycloak, Mailpit, gateway and three services. Sign-in, roles and token checks work |
+| Business API, events, emails | Not started |
+| Frontend container, Keycloak login theme | Not started |
 
 ## Working agreements with the owner
 
-- Frontend first, against dummy endpoints. The backend starts once the design is final.
+- The frontend design is final. Work happens on the `develop` branch.
 - One installation per shop, no payments, no client accounts in version 1.
 - Commits in this repository use the owner's personal email, already set locally. Nothing is pushed anywhere.
 - Update this file at the end of each part.
@@ -171,6 +173,37 @@ The invoice was printed to PDF with Edge: one A4 page.
 
 **Limit:** the contact details typed in a booking cannot be corrected before the car is checked in, because the customer record is created at check-in.
 
+## Part 5: backend skeleton (2026-12-28)
+
+**Built:** `backend/` (four separate Maven projects from start.spring.io), `infra/`, `docker-compose.yml`, `.env.example`.
+
+| Where | Content |
+|---|---|
+| `infra/mysql/init.sh` | One database and one user per service. Runs only when the MySQL volume is empty |
+| `infra/keycloak/garage-realm.json` | Realm, roles, client and demo accounts. Imported only if the realm does not exist |
+| `infra/smoke-test.mjs` | Signs in through the real login page (PKCE), then checks the API and refused tokens |
+| `gateway` | Routes in `application.yaml`, first token check and CORS in `SecurityConfig` |
+| `workshop-service` | Token and role checks, `GET /api/workshop/me` |
+| `inventory-service` | Token and role checks, no endpoint yet |
+| `notification-service` | Starts and connects. No API, so no token check |
+| `V1__messaging.sql` in each service | `outbox_event` and `processed_event` (Notification only has the second one) |
+
+**Decisions**
+
+- Services refuse every path that is not listed in their `SecurityConfig`, so a forgotten endpoint is closed, not open.
+- `SecurityConfig` is duplicated in Workshop and Inventory: no shared library, as decided in the architecture.
+- The user id sent to the frontend is the Keycloak username (`preferred_username`), like in the simulated API.
+- `/me` reads the token only. Saving a `staff_member` record comes with the Workshop tables.
+- Password login without the Keycloak page (direct access grants) is off, so the smoke test goes through the page too.
+- Passwords in `.env` were generated on this machine. The password of the demo accounts is `DEMO_PASSWORD` in that file. It differs from the one of the simulated login.
+- The exchange, queues and dead-letter queues are not declared yet. They come with the first event.
+
+**Traps met**
+
+- Files mounted from Windows count as executable, so MySQL runs `init.sh` as a separate program instead of sourcing it. The helper functions of the image do not exist there: the script calls `mysql` directly.
+- If the first start of MySQL fails, the volume stays half-filled and the script never runs again. Remove the volume before retrying.
+- Changing `garage-realm.json` or a password in `.env` has no effect on existing volumes.
+
 ## Differences from the approved documents
 
 Found while building, and already added to the documents:
@@ -184,7 +217,7 @@ Still to decide:
 
 ## Next steps
 
-1. Build the infrastructure and backend, following [Work plan](09-work-plan.md).
+1. Build the Workshop API, then Inventory and Notification, following [Work plan](09-work-plan.md). `mock-server.ts` holds the exact rules and the answers the screens expect.
 2. Connect the frontend:
    - set `GATEWAY` in `core/api.ts` to the gateway address;
    - remove `mockApiInterceptor` from `app.config.ts`;

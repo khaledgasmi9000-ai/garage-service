@@ -1,0 +1,41 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  application:
+    name: inventory-service
+  config:
+    # On a developer machine, reads the passwords from the .env file at the root of the project.
+    import: optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/inventory_db
+    username: inventory
+    password: ${INVENTORY_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the tables.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: garage
+    password: ${RABBITMQ_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER:http://localhost:8180/realms/garage}
+          jwk-set-uri: ${JWT_KEYS:http://localhost:8180/realms/garage/protocol/openid-connect/certs}
+          audiences: garage-api
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

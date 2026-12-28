@@ -1,0 +1,79 @@
+{
+  "realm": "garage",
+  "displayName": "Garage",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "MECHANIC", "description": "Diagnoses and repairs the cars assigned to them" },
+      { "name": "MANAGER", "description": "Runs the shop" },
+      {
+        "name": "ADMIN",
+        "description": "Everything a manager does, plus the settings",
+        "composite": true,
+        "composites": { "realm": ["MANAGER"] }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "garage-web",
+      "name": "Garage staff area",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:4200",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "garage-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "garage-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "sami", "firstName": "Sami", "lastName": "Trabelsi",
+      "email": "sami@garage.example", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["MECHANIC"]
+    },
+    {
+      "username": "nour", "firstName": "Nour", "lastName": "Ben Ali",
+      "email": "nour@garage.example", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["MECHANIC"]
+    },
+    {
+      "username": "leila", "firstName": "Leila", "lastName": "Mansour",
+      "email": "leila@garage.example", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["MANAGER"]
+    },
+    {
+      "username": "karim", "firstName": "Karim", "lastName": "Haddad",
+      "email": "karim@garage.example", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEMO_PASSWORD}" }],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

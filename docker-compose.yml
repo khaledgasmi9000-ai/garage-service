@@ -1,0 +1,126 @@
+# Ports are only opened on this machine (127.0.0.1).
+x-java-service: &java-service
+  restart: unless-stopped
+  mem_limit: 640m
+  depends_on:
+    mysql: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-token-check: &token-check
+  # The browser sees Keycloak on localhost, the services through the Docker network.
+  JWT_ISSUER: http://localhost:8180/realms/garage
+  JWT_KEYS: http://keycloak:8080/realms/garage/protocol/openid-connect/certs
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?copy .env.example to .env}
+      WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    ports: ["127.0.0.1:3306:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Over TCP: the temporary server used during the first start only listens on a socket.
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ukeycloak -p$$KEYCLOAK_DB_PASSWORD -e 'SELECT 1' keycloak_db"]
+      interval: 5s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4.3.9-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: garage
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  keycloak:
+    image: keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    restart: unless-stopped
+    environment:
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak_db
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    ports: ["127.0.0.1:8180:8080"]
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      # The image has no curl.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  workshop-service:
+    <<: *java-service
+    build: backend/workshop-service
+    environment:
+      <<: *token-check
+      DB_HOST: mysql
+      RABBITMQ_HOST: rabbitmq
+      WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+
+  inventory-service:
+    <<: *java-service
+    build: backend/inventory-service
+    environment:
+      <<: *token-check
+      DB_HOST: mysql
+      RABBITMQ_HOST: rabbitmq
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+
+  notification-service:
+    <<: *java-service
+    build: backend/notification-service
+    environment:
+      DB_HOST: mysql
+      RABBITMQ_HOST: rabbitmq
+      MAIL_HOST: mailpit
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+
+  gateway:
+    build: backend/gateway
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      <<: *token-check
+      WORKSHOP_URL: http://workshop-service:8081
+      INVENTORY_URL: http://inventory-service:8082
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      keycloak: { condition: service_healthy }
+      workshop-service: { condition: service_healthy }
+      inventory-service: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  rabbitmq-data:

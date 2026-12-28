@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER:http://localhost:8180/realms/garage}
+          jwk-set-uri: ${JWT_KEYS:http://localhost:8180/realms/garage/protocol/openid-connect/certs}
+          audiences: garage-api
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: workshop
+              uri: ${WORKSHOP_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/public/**,/api/workshop/**
+            - id: inventory
+              uri: ${INVENTORY_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/inventory/**
+
+garage:
+  web-origin: ${WEB_ORIGIN:http://localhost:4200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,38 @@
+server:
+  port: 8083
+  shutdown: graceful
+
+spring:
+  application:
+    name: notification-service
+  config:
+    # On a developer machine, reads the passwords from the .env file at the root of the project.
+    import: optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/notification_db
+    username: notification
+    password: ${NOTIFICATION_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the tables.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: garage
+    password: ${RABBITMQ_PASSWORD:}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    mail:
+      # A mail server that is down must not mark the whole service as down.
+      enabled: false
