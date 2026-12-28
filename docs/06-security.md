@@ -70,7 +70,7 @@ The browser reaches Keycloak at `http://localhost:8180`, but inside Docker, `loc
 
 - Server-side validation and length limits on every field
 - A hidden field that only bots fill in
-- At most 5 requests per 10 minutes for one IP address, counted in memory
+- At most 5 requests per 10 minutes for one IP address, counted in memory (`BOOKING_LIMIT`). The address is the last value of `X-Forwarded-For`, added by the gateway: what the caller sends is ignored. Behind another proxy, every client would share one address, so the limit must then move to that proxy
 - Text entered by visitors is always displayed as text, never as HTML, including in emails
 
 ## Secrets

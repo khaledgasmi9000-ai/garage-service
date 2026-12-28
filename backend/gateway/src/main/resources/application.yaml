@@ -15,6 +15,8 @@ spring:
     gateway:
       server:
         webflux:
+          # Adds the address of the caller at the end of X-Forwarded-For. Workshop only trusts that last value.
+          trusted-proxies: ".*"
           routes:
             - id: workshop
               uri: ${WORKSHOP_URL:http://localhost:8081}

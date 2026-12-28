@@ -84,6 +84,7 @@ services:
       <<: *token-check
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
+      BOOKING_LIMIT: ${BOOKING_LIMIT:-5}
       WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
 

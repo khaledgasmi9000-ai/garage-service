@@ -34,7 +34,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 | Method and path | Purpose | Roles |
 |---|---|---|
 | `GET /api/workshop/me` | Current user. Creates or updates their `staff_member` record | All staff |
-| `GET /api/workshop/staff?role=MECHANIC` | Mechanics available for assignment | MANAGER |
+| `GET /api/workshop/staff?role=MECHANIC` | Mechanics available for assignment. A mechanic appears after their first sign-in | MANAGER |
 | `GET /api/workshop/appointments` | List, filtered with `from` and `to`. Visits needing an action come first, then the others, latest first | MANAGER |
 | `POST /api/workshop/appointments` | Create a walk-in | MANAGER |
 | `POST /api/workshop/appointments/{id}/confirm` | Set the final time | MANAGER |
@@ -101,6 +101,7 @@ When Workshop calls Inventory, it passes on the token of the signed-in user.
 | 403 | Role not allowed |
 | 404 | Not found, including an unknown tracking token |
 | 409 | Not possible in the current status, or changed by someone else |
+| 429 | Too many booking requests from one address |
 | 503 | Inventory cannot be reached |
 
 Each service publishes its OpenAPI description through springdoc, in the development profile only.

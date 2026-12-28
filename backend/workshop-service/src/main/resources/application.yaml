@@ -19,6 +19,8 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+      # Loads the lists of several rows with one query instead of one query per row.
+      hibernate.default_batch_fetch_size: 50
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     username: garage
@@ -33,6 +35,10 @@ spring:
           issuer-uri: ${JWT_ISSUER:http://localhost:8180/realms/garage}
           jwk-set-uri: ${JWT_KEYS:http://localhost:8180/realms/garage/protocol/openid-connect/certs}
           audiences: garage-api
+
+garage:
+  # Booking forms accepted from one address in 10 minutes.
+  booking-limit: ${BOOKING_LIMIT:5}
 
 management:
   endpoints:

@@ -1,55 +1,73 @@
 package com.garage.workshop;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-@WebMvcTest
-@Import(SecurityConfig.class)
-class AccessTests {
+class AccessTests extends ApiTest {
 
-	@Autowired
-	MockMvc mvc;
+	private static final Map<String, Object> SETTINGS = Map.of("shopName", "Garage El Medina", "address", "Tunis",
+			"phone", "+216 71 555 012", "currency", "TND", "taxRate", 19, "laborRate", 35);
 
-	@Test
-	void noTokenIsRefused() throws Exception {
-		mvc.perform(get("/api/workshop/me")).andExpect(status().isUnauthorized());
+	@BeforeEach
+	void signIn() {
+		staffSignIn();
 	}
 
 	@Test
-	void aTokenWithoutAStaffRoleIsForbidden() throws Exception {
-		mvc.perform(get("/api/workshop/me").with(staff("visitor"))).andExpect(status().isForbidden());
+	void theStaffAreaNeedsATokenAndAStaffRole() {
+		assertThat(get(CLIENT, "/api/workshop/me").status()).isEqualTo(401);
+		assertThat(get(new User("visitor", "Visitor"), "/api/workshop/me").status()).isEqualTo(403);
 	}
 
 	@Test
-	void meReturnsTheWidestRole() throws Exception {
-		mvc.perform(get("/api/workshop/me").with(staff("karim", "MANAGER", "ADMIN")))
-			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.role").value("ADMIN"))
-			.andExpect(jsonPath("$.fullName").value("Full Name"));
+	void meReturnsTheWidestRole() {
+		var me = get(KARIM, "/api/workshop/me").ok();
+		assertThat(me.get("id").asString()).isEqualTo("karim");
+		assertThat(me.get("role").asString()).isEqualTo("ADMIN");
 	}
 
-	/** A token like the ones Keycloak issues, read with the real converter. */
-	static RequestPostProcessor staff(String username, String... roles) {
-		Jwt token = Jwt.withTokenValue("test").header("alg", "none")
-			.claim("preferred_username", username)
-			.claim("name", "Full Name")
-			.claim("email", username + "@garage.example")
-			.claim("realm_access", Map.of("roles", List.of(roles)))
-			.build();
-		return jwt().jwt(token).authorities(SecurityConfig.tokenConverter().convert(token).getAuthorities());
+	@Test
+	void mechanicsCannotReachTheManagerPages() {
+		for (String path : List.of("appointments", "customers", "customers/1", "services", "invoices",
+				"staff?role=MECHANIC")) {
+			assertThat(get(SAMI, "/api/workshop/" + path).status()).as(path).isEqualTo(403);
+			assertThat(get(LEILA, "/api/workshop/" + path).status()).as(path).isIn(200, 404);
+		}
+		assertThat(call(SAMI, "PUT", "/api/workshop/customers/1",
+				Map.of("fullName", "Name", "email", "name@mail.example", "phone", "+216 22 555 102")).status()).isEqualTo(403);
+	}
+
+	@Test
+	void onlyTheAdminChangesTheSettings() {
+		assertThat(call(LEILA, "PUT", "/api/workshop/settings", SETTINGS).status()).isEqualTo(403);
+		call(KARIM, "PUT", "/api/workshop/settings", SETTINGS).ok();
+		assertThat(get(CLIENT, "/api/public/shop").ok().get("name").asString()).isEqualTo("Garage El Medina");
+		assertThat(get(SAMI, "/api/workshop/settings").ok().get("laborRate").asInt()).isEqualTo(35);
+	}
+
+	@Test
+	void aMechanicOnlyReachesTheirOwnRepairs() {
+		String order = checkIn(book("229 TU 5518", "", service("Wipers", "40")), SAMI);
+
+		get(SAMI, order).ok();
+		get(NOUR, order).refused(403, "FORBIDDEN");
+		post(NOUR, order + "/start").refused(403, "FORBIDDEN");
+		assertThat(get(NOUR, "/api/workshop/repair-orders?search=2295518").ok().get("totalElements").asInt()).isZero();
+		assertThat(get(SAMI, "/api/workshop/repair-orders?search=2295518&status=").ok().get("totalElements").asInt())
+			.isEqualTo(1);
+		assertThat(post(LEILA, order + "/start").status()).as("a manager does not repair").isEqualTo(403);
+
+		call(LEILA, "PUT", order + "/mechanic", Map.of("mechanicId", "nour")).ok();
+		get(SAMI, order).refused(403, "FORBIDDEN");
+		post(NOUR, order + "/start").ok();
+		long invoice = post(NOUR, order + "/complete").ok().get("invoiceId").asLong();
+		get(NOUR, "/api/workshop/invoices/" + invoice).ok();
+		get(SAMI, "/api/workshop/invoices/" + invoice).refused(403, "FORBIDDEN");
 	}
 
 }

@@ -2,7 +2,7 @@
 
 A web platform for a vehicle repair shop. It follows a car from the booking request to the invoice.
 
-> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend skeleton runs in Docker: gateway, three services, Keycloak, RabbitMQ and MySQL. The business API comes next. See the [handover notes](docs/11-handover.md).
+> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend runs in Docker, and the Workshop API covers the whole path from booking to invoice, with a simulated stock. Inventory, emails and the link with the frontend come next. See the [handover notes](docs/11-handover.md).
 
 - **Clients** book a fixed-price service or a diagnosis on a public page, then follow the repair through a private link.
 - **Staff** (mechanics, managers, admin) sign in to handle appointments, repairs, parts and invoices.
@@ -67,7 +67,8 @@ garage-platform/
   infra/
     keycloak/              realm definition: roles, client, demo users
     mysql/                 database and user creation
-    smoke-test.mjs         checks a running installation
+    smoke-test.mjs         checks sign-in and access on a running installation
+    flow-test.mjs          runs both kinds of repair on it, for development
   docker-compose.yml
   .env.example             variable names, without real secrets
 ```

@@ -9,7 +9,8 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 | Architecture documents | Approved on 2026-12-28 |
 | Frontend | All version 1 screens work with a simulated API. Design approved on 2026-12-28 |
 | Backend skeleton | Runs in Docker: MySQL, RabbitMQ, Keycloak, Mailpit, gateway and three services. Sign-in, roles and token checks work |
-| Business API, events, emails | Not started |
+| Workshop API | Complete, from booking to invoice. The answer of the stock is simulated |
+| Inventory API, RabbitMQ, emails | Not started |
 | Frontend container, Keycloak login theme | Not started |
 
 ## Working agreements with the owner
@@ -204,6 +205,41 @@ The invoice was printed to PDF with Edge: one A4 page.
 - If the first start of MySQL fails, the volume stays half-filled and the script never runs again. Remove the volume before retrying.
 - Changing `garage-realm.json` or a password in `.env` has no effect on existing volumes.
 
+## Part 6: Workshop API (2026-12-28)
+
+**Built:** every Workshop and public endpoint of [API](05-api.md), with the same answers as the simulated API. One package per feature in `com.garage.workshop`:
+
+| Package | Content |
+|---|---|
+| `appointment` | Booking form, request limit, visits, check-in |
+| `order` | Repair orders and quotes. `OrderStatus` holds the allowed changes, `RepairOrderService` the workflow |
+| `tracking` | Private link: what the client sees, and their answer |
+| `invoice`, `customer`, `offering`, `settings`, `staff` | One feature each |
+| `events` | `Events.publish` saves an event in `outbox_event`. `publishForClient` adds what an email needs |
+| `stock` | `PartCatalog`: name and price of a part. **`SimulatedInventory` is temporary** |
+| `common` | Errors, paging, amounts, document numbers |
+
+**The simulated stock:** once per second, `SimulatedInventory` answers the `parts.requested` events of the outbox. It knows the ten parts of the demo. Everything is in stock except part 6, the timing belt kit, which stays missing for ever. To replace it:
+
+1. implement `PartCatalog` with a call to Inventory, passing on the user's token;
+2. publish the outbox to RabbitMQ;
+3. call `RepairOrderService.partsReserved` and `partsMissing` from the listener of `workshop.events`, with the `processed_event` check;
+4. delete the class.
+
+The other events already wait in the outbox with `sent_at` empty. **Empty the development database before turning on the publisher**, otherwise old events become emails.
+
+**Decisions**
+
+- Two people changing the same order or visit: the second one gets a 409 (`version` column). This does not cover a form left open for a long time: the last save wins.
+- Numbers (`RO-2027-0001`, `INV-2027-0001`) restart each year, in the time zone of the shop, without gaps.
+- A mechanic who also has the manager role still has to be assigned to start or finish a repair.
+- The settings start with neutral values. Demo data comes later, in a `demo` profile.
+- The form is checked before the role, so a mechanic who sends an invalid form to a manager page gets 400 instead of 403. Nothing is revealed or saved.
+
+**Not built:** the OpenAPI description mentioned in [API](05-api.md).
+
+**Tests:** calculations and status changes without a database, then the whole API on a real MySQL (`ApiTest` holds the shared steps): both paths, access by role, simultaneous approvals and check-ins, renewed and expired links. `node infra/flow-test.mjs` runs both paths through Keycloak and the gateway. It leaves test records in the database.
+
 ## Differences from the approved documents
 
 Found while building, and already added to the documents:
@@ -211,13 +247,11 @@ Found while building, and already added to the documents:
 - Mechanics can read the shop settings, because they need the tax and labor rates.
 - The details of a repair order, and the `parts.unavailable` event, list the missing parts.
 
-Still to decide:
-
-- No email is sent when a manager cancels a confirmed visit. The screen asks the manager to call. An `appointment.cancelled` event could be added.
+- `appointment.cancelled` was added, so that the client gets an email when a manager cancels a confirmed visit. The screen still asks the manager to call: change that text when emails work.
 
 ## Next steps
 
-1. Build the Workshop API, then Inventory and Notification, following [Work plan](09-work-plan.md). `mock-server.ts` holds the exact rules and the answers the screens expect.
+1. Build Inventory and Notification, following [Work plan](09-work-plan.md), then replace `SimulatedInventory` (see part 6). `mock-server.ts` holds the exact rules and the answers the screens expect.
 2. Connect the frontend:
    - set `GATEWAY` in `core/api.ts` to the gateway address;
    - remove `mockApiInterceptor` from `app.config.ts`;

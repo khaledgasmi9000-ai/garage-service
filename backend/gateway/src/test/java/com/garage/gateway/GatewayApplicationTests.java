@@ -1,16 +1,57 @@
 package com.garage.gateway;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-// Port 1 refuses connections: a request that passes the security check fails with a 5xx error.
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
-		properties = { "WORKSHOP_URL=http://localhost:1", "INVENTORY_URL=http://localhost:1" })
+import com.sun.net.httpserver.HttpServer;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class GatewayApplicationTests {
+
+	/** Stands in for the services, and answers with the X-Forwarded-For header it received. */
+	static final HttpServer SERVICE = startService();
+
+	static HttpServer startService() {
+		try {
+			var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+			server.createContext("/", exchange -> {
+				var body = String.valueOf(exchange.getRequestHeaders().getFirst("X-Forwarded-For")).getBytes();
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+				exchange.close();
+			});
+			server.start();
+			return server;
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	@DynamicPropertySource
+	static void services(DynamicPropertyRegistry registry) {
+		String url = "http://localhost:" + SERVICE.getAddress().getPort();
+		registry.add("WORKSHOP_URL", () -> url);
+		registry.add("INVENTORY_URL", () -> url);
+	}
+
+	@AfterAll
+	static void stopService() {
+		SERVICE.stop(0);
+	}
 
 	@LocalServerPort
 	int port;
@@ -30,7 +71,13 @@ class GatewayApplicationTests {
 
 	@Test
 	void publicRoutesAreForwardedWithoutAToken() {
-		client.get().uri("/api/public/shop").exchange().expectStatus().is5xxServerError();
+		client.get().uri("/api/public/shop").exchange().expectStatus().isOk();
+	}
+
+	@Test
+	void theAddressOfTheCallerComesLastEvenIfAnotherOneIsSent() {
+		client.get().uri("/api/public/shop").header("X-Forwarded-For", "1.2.3.4").exchange()
+			.expectBody(String.class).value(addresses -> assertThat(addresses).matches(".*, ?(127\\.0\\.0\\.1|[0:]+1)"));
 	}
 
 	@Test
