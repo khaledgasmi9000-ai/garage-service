@@ -7,8 +7,10 @@ import { Page } from './models';
 
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return 'The server cannot be reached. Try again in a moment.';
     if (error.error?.detail) return error.error.detail;
+    if (error.status === 0 || error.status === 503) {
+      return 'The server cannot be reached. Try again in a moment.';
+    }
   }
   return 'Something went wrong. Try again.';
 }

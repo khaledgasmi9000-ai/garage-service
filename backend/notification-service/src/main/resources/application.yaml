@@ -23,9 +23,30 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     username: garage
     password: ${RABBITMQ_PASSWORD:}
+    listener:
+      simple:
+        # One event at a time, in order. Three attempts, then the dead-letter queue.
+        prefetch: 1
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    default-encoding: UTF-8
+    properties:
+      # A mail server that does not answer must not block the queue for ever.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+garage:
+  # Address of the website, for the links in the emails.
+  web-url: ${WEB_URL:http://localhost:4200}
+  mail-from: ${MAIL_FROM:no-reply@garage.example}
+  # Receives the answers to the quotes and the missing parts.
+  shop-email: ${SHOP_EMAIL:workshop@garage.example}
 
 management:
   endpoints:

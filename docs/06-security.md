@@ -28,8 +28,9 @@ sequenceDiagram
     S->>A: Response, through the gateway
 ```
 
-- Our application never sees a password. The sign-in screen of the frontend is a model: Keycloak will show its own page, with a theme that copies it.
-- Tokens stay in memory, not in `localStorage`, where a script injection could read them.
+- Our application never sees a password. The sign-in page belongs to Keycloak, with a theme in the colours of the application (`infra/keycloak-theme`).
+- Tokens stay in memory, not in `localStorage`, where a script injection could read them. After a page reload, Keycloak recognises its session and sends the user straight back.
+- The website sends a Content Security Policy: only its own scripts run, and the page only talks to the gateway and Keycloak.
 - **Services check the token again.** The gateway is not the only barrier, and only the service knows, for example, which mechanic is assigned.
 
 ## Keycloak setup
@@ -62,7 +63,7 @@ The browser reaches Keycloak at `http://localhost:8180`, but inside Docker, `loc
 - Opening the link never changes anything. Email scanners open links automatically, so approval needs a button and a `POST` request.
 - It stops working 30 days after the order is closed.
 - It is replaced when a manager corrects the client's email, because the old one may have reached a stranger.
-- It must not appear in application logs or in links to other sites (`Referrer-Policy: no-referrer`).
+- It must not appear in application logs or in links to other sites (`Referrer-Policy: no-referrer`). For this reason, the web server of the frontend keeps no access log.
 
 **Accepted for version 1:** anyone who has the link can approve the quote, and the token is stored unencrypted in the database. Before commercial use, consider an SMS code for approval and storing only a hash.
 

@@ -1,14 +1,13 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { Auth, roleGuard, staffGuard } from './core/auth';
+import { roleGuard, staffGuard, startGuard } from './core/auth';
 
 const manager = [roleGuard('MANAGER')];
 
 export const routes: Routes = [
   {
-    path: 'staff/login',
+    path: 'sign-in-error',
     title: 'Staff sign-in',
-    loadComponent: () => import('./staff/login').then((m) => m.Login),
+    loadComponent: () => import('./staff/sign-in-error').then((m) => m.SignInError),
   },
   {
     path: 'staff',
@@ -18,7 +17,8 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: () => (inject(Auth).isManager() ? '/staff/appointments' : '/staff/orders'),
+        canActivate: [startGuard],
+        children: [],
       },
       {
         path: 'appointments',
@@ -90,11 +90,6 @@ export const routes: Routes = [
         path: 'track/:token',
         title: 'Your repair',
         loadComponent: () => import('./public/track').then((m) => m.Track),
-      },
-      {
-        path: 'demo/inbox',
-        title: 'Demo inbox',
-        loadComponent: () => import('./public/demo-inbox').then((m) => m.DemoInbox),
       },
     ],
   },

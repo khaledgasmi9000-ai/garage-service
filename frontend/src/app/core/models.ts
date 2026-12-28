@@ -251,13 +251,3 @@ export interface StockMovement {
   createdBy: string;
   createdAt: string;
 }
-
-/** Email shown in the demo inbox. Replaced by Mailpit once the backend exists. */
-export interface DemoEmail {
-  id: number;
-  to: string;
-  subject: string;
-  body: string;
-  link: string | null;
-  sentAt: string;
-}

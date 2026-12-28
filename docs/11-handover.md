@@ -7,11 +7,10 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 | Part | State |
 |---|---|
 | Architecture documents | Approved on 2026-12-28 |
-| Frontend | All version 1 screens work with a simulated API. Design approved on 2026-12-28 |
-| Backend skeleton | Runs in Docker: MySQL, RabbitMQ, Keycloak, Mailpit, gateway and three services. Sign-in, roles and token checks work |
-| Workshop API | Complete, from booking to invoice. The answer of the stock is simulated |
-| Inventory API, RabbitMQ, emails | Not started |
-| Frontend container, Keycloak login theme | Not started |
+| Frontend | Connected to the real API and to Keycloak. Design approved on 2026-12-28 |
+| Backend | Complete for version 1: Workshop, Inventory, Notification, gateway |
+| Docker | Everything starts with one command, from empty volumes. Demo data comes from a script |
+| Not built | OpenAPI description, `stock.low` event, PDF invoice from the server |
 
 ## Working agreements with the owner
 
@@ -27,35 +26,19 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 | File | Content |
 |---|---|
 | `src/app/core/models.ts` | Every type exchanged with the API |
-| `src/app/core/api.ts` | One class per service: `PublicApi`, `WorkshopApi`, `InventoryApi`, and `DemoApi` |
+| `src/app/core/api.ts` | One class per service: `PublicApi`, `WorkshopApi`, `InventoryApi` |
 | `src/app/core/auth.ts` | Current user, roles, token interceptor, route guards |
 | `src/app/core/ui.ts` | Error messages, running an action, loading and refreshing data |
 
 **Decisions**
 
-- Screens only use the API classes and `Auth`. They do not know that the data is simulated.
+- Screens only use the API classes and `Auth`.
 - Fonts are installed as packages, so no visitor data goes to a font provider.
 - Signals hold the screen state. No NgRx.
-- Login is a username and password form, with demo accounts from `mock-seed.ts`. It is checked in the browser and protects nothing. `Auth` is the only class to rewrite for Keycloak.
 
-## Part 2: simulated API
+## Part 2: simulated API (removed)
 
-**Built:** `src/app/mock/`
-
-| File | Content |
-|---|---|
-| `mock-server.ts` | Endpoints of [API](05-api.md), with the real rules: status changes, roles, prices, reservations, invoices |
-| `mock-seed.ts` | Demo staff, parts, services and repairs, created by calling the simulated endpoints |
-| `mock-api.interceptor.ts` | Catches `/api` requests and adds a short delay |
-
-**Decisions**
-
-- The simulation applies the rules instead of returning fixed answers, so the whole flow can be tried and the design judged on real behaviour. It also serves as a readable reference for the Java code.
-- Data is kept in the browser's `localStorage` under `garage-demo-v2`. Change that key if `MockState` changes shape.
-- RabbitMQ is imitated by a small queue: a reservation is handled 2.5 seconds after approval, on the next request. The `APPROVED` status is therefore briefly visible, as it will be in reality.
-- `/api/demo/*` does not exist in the real API. It stands in for the Mailpit inbox.
-
-**Not simulated:** request limits, paging beyond the first page, simultaneous edits.
+The first screens ran on an API simulated in the browser, `src/app/mock/`. It was deleted in part 8, once the real services answered the same way. It is still in the Git history, in commit `e7e237f`. The notes of parts 1 to 4 and of the design reviews describe that period: where they mention demo accounts, the demo inbox or the yellow bar, read Keycloak and Mailpit instead.
 
 ## Part 3: public pages
 
@@ -90,15 +73,7 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 
 ## How to run and check
 
-```text
-cd frontend
-npm install
-npm start          then open http://localhost:4200
-npm test -- --watch=false
-npm run build
-```
-
-The yellow bar at the bottom gives access to the client site, the staff area, the inbox and a reset of the demo data.
+See [Deployment](07-deployment.md).
 
 **Checked on 2026-12-28:** production build, 20 tests of the business rules and of the table search, and a diagnosis repair followed in the browser from booking to invoice, including a missing part. Every screen was opened at 390 px width without sideways scrolling.
 
@@ -169,7 +144,7 @@ The invoice was printed to PDF with Edge: one A4 page.
 
 **Rules for the backend**
 
-- When the email changes, each open repair of this client gets a new private link, sent to the new address, and the old link stops working (`changeCustomer` in `mock-server.ts`). Changing only the name or phone keeps the link.
+- When the email changes, each open repair of this client gets a new private link, sent to the new address, and the old link stops working (`CustomerService` in Workshop). Changing only the name or phone keeps the link.
 - Issued invoices keep the old details.
 
 **Limit:** the contact details typed in a booking cannot be corrected before the car is checked in, because the customer record is created at check-in.
@@ -216,29 +191,90 @@ The invoice was printed to PDF with Edge: one A4 page.
 | `tracking` | Private link: what the client sees, and their answer |
 | `invoice`, `customer`, `offering`, `settings`, `staff` | One feature each |
 | `events` | `Events.publish` saves an event in `outbox_event`. `publishForClient` adds what an email needs |
-| `stock` | `PartCatalog`: name and price of a part. **`SimulatedInventory` is temporary** |
+| `stock` | `InventoryClient`: name and price of a part. `StockListener`: answers of Inventory |
 | `common` | Errors, paging, amounts, document numbers |
-
-**The simulated stock:** once per second, `SimulatedInventory` answers the `parts.requested` events of the outbox. It knows the ten parts of the demo. Everything is in stock except part 6, the timing belt kit, which stays missing for ever. To replace it:
-
-1. implement `PartCatalog` with a call to Inventory, passing on the user's token;
-2. publish the outbox to RabbitMQ;
-3. call `RepairOrderService.partsReserved` and `partsMissing` from the listener of `workshop.events`, with the `processed_event` check;
-4. delete the class.
-
-The other events already wait in the outbox with `sent_at` empty. **Empty the development database before turning on the publisher**, otherwise old events become emails.
 
 **Decisions**
 
 - Two people changing the same order or visit: the second one gets a 409 (`version` column). This does not cover a form left open for a long time: the last save wins.
 - Numbers (`RO-2027-0001`, `INV-2027-0001`) restart each year, in the time zone of the shop, without gaps.
 - A mechanic who also has the manager role still has to be assigned to start or finish a repair.
-- The settings start with neutral values. Demo data comes later, in a `demo` profile.
+- The settings start with neutral values. Demo data is separate, see part 9.
 - The form is checked before the role, so a mechanic who sends an invalid form to a manager page gets 400 instead of 403. Nothing is revealed or saved.
 
-**Not built:** the OpenAPI description mentioned in [API](05-api.md).
-
 **Tests:** calculations and status changes without a database, then the whole API on a real MySQL (`ApiTest` holds the shared steps): both paths, access by role, simultaneous approvals and check-ins, renewed and expired links. `node infra/flow-test.mjs` runs both paths through Keycloak and the gateway. It leaves test records in the database.
+
+## Part 7: Inventory, RabbitMQ and emails (2026-12-28)
+
+**Built:**
+
+| Where | Content |
+|---|---|
+| `inventory-service`, package `part` | Parts, receipts, corrections, history |
+| `inventory-service`, package `reservation` | Reserve, consume and release the parts of an order. `OrderListener` receives the events |
+| `notification-service` | `EventListener` receives, `EmailWriter` holds every text, `EmailLog` keeps the result |
+| `events/Messaging` in each service | Exchange, queue and dead-letter queue, created at start |
+| `events/OutboxPublisher` in Workshop and Inventory | Sends the outbox every half second, oldest first |
+| `events/Inbox` in each service | Ignores an event received twice |
+| `stock/InventoryClient` in Workshop | The only direct call between services, with the token of the user |
+
+**Decisions**
+
+- An event is marked as sent only when RabbitMQ confirms it **and** a queue has received it. Otherwise it stays in the outbox, and the next ones wait behind it to keep the order.
+- Each queue is read one event at a time. An event that fails three times goes to the `.dlq` queue. Nobody is told: look there first when an order stays in `APPROVED`.
+- A reservation is always locked before its parts, and parts in id order. The database also refuses a negative stock.
+- Receiving stock saves the receipt first, then tries the waiting orders one by one. A problem with one order never cancels the receipt.
+- The shop gets one email per order with missing parts, not one per delivery.
+- Emails are plain text, so nothing a visitor types can become HTML. Line breaks are removed from subjects.
+- The simulated stock moved to the tests of Workshop (`FakeInventory`), which run without the other services.
+
+**Traps met**
+
+- RabbitMQ 4.3 refuses temporary queues that are not exclusive. The tests use a durable one.
+- A background task that changes data during a test gives random failures. `ApiTest` slows the publisher down, and the tests call it themselves.
+
+## Part 8: frontend connected (2026-12-28)
+
+**Built:** `core/auth.ts` rewritten with `keycloak-angular`, `core/config.ts`, the `sign-in-error` screen, the frontend container and the Keycloak theme. The simulated API, the demo inbox, the demo sign-in and the yellow bar are gone.
+
+**Decisions**
+
+- The addresses of the gateway and of Keycloak come from `config.js`, written by the container when it starts. The same build therefore runs for any shop.
+- Keycloak is only contacted when somebody opens `/staff`. Clients never meet it.
+- The first screen of the staff area waits for `/api/workshop/me`, which gives the role and makes a mechanic available for assignment.
+- When a session ends, the next request opens the sign-in page, then the same screen. Text being typed is lost.
+- If the sign-in itself fails, a page says so. Sending the user back at once could loop for ever.
+- "Sign out" also ends the Keycloak session.
+- The theme only adds a style sheet, fonts and three texts to the standard Keycloak page. The name at the top is `displayName` in the realm, not the shop name of the settings.
+- Staff sign in with their username only, not their email.
+
+**Changes in texts:** cancelling a visit now says that the client gets an email.
+
+## Part 9: demo data and full check (2026-12-28)
+
+**Built:** `infra/demo-data.mjs`, and more checks in `flow-test.mjs`.
+
+**Decisions**
+
+- The documents planned a `demo` profile in the services. A script that calls the API replaced it: the data then follows the real rules in the three databases, the emails exist, and no demo code ships to a shop.
+- Only the dates of the older repairs are changed in the database afterwards. The emails and the stock history keep today's date.
+- Cars already in the shop are entered as walk-ins, because the public form accepts five requests in 10 minutes. The script uses exactly five: wait 10 minutes before booking from the same computer, or raise `BOOKING_LIMIT`.
+
+**Checked on 2026-12-28, starting from empty volumes:**
+
+- 57 backend tests (Workshop 37, Inventory 8, Notification 6, Gateway 6) and 9 frontend tests pass.
+- `smoke-test.mjs` and `flow-test.mjs` pass, emails included.
+- In the browser: a wrong password, sign-in and sign-out, the screens of a manager, a booking, a part received that releases a repair, a diagnosis written by a mechanic, the settings of the admin, and the quote approved from the link of the email, at phone size.
+- RabbitMQ stopped while a client approved a quote: the events waited, and the repair moved on after the restart.
+- Inventory stopped: Workshop keeps working, and adding a part gives a clear message.
+
+**Found and fixed during these checks**
+
+- `docker compose up` returned before the gateway answered, so the next command failed. It now waits.
+- The gateway answered 500 when a service was down. It now answers 503 (`ServiceDownFilter`), after 2 seconds at most.
+- The action button of Repairs, and the Settings link of the admin, were cut on a screen 1,024 px wide.
+
+**Not checked:** other browsers, screen readers, a real mail server.
 
 ## Differences from the approved documents
 
@@ -247,13 +283,9 @@ Found while building, and already added to the documents:
 - Mechanics can read the shop settings, because they need the tax and labor rates.
 - The details of a repair order, and the `parts.unavailable` event, list the missing parts.
 
-- `appointment.cancelled` was added, so that the client gets an email when a manager cancels a confirmed visit. The screen still asks the manager to call: change that text when emails work.
+- `appointment.cancelled` was added, so that the client gets an email when a manager cancels a confirmed visit. The screen now says that an email is sent.
 
 ## Next steps
 
-1. Build Inventory and Notification, following [Work plan](09-work-plan.md), then replace `SimulatedInventory` (see part 6). `mock-server.ts` holds the exact rules and the answers the screens expect.
-2. Connect the frontend:
-   - set `GATEWAY` in `core/api.ts` to the gateway address;
-   - remove `mockApiInterceptor` from `app.config.ts`;
-   - rewrite the inside of `Auth` with `keycloak-angular` (not installed yet) and remove `staff/login.ts`. Give Keycloak a login theme that looks like it;
-   - remove `src/app/mock/`, the demo inbox, `DemoApi` and the yellow bar in `app.ts`.
+1. Rehearse the demo twice, as planned in [Work plan](09-work-plan.md).
+2. Before a real installation, follow the list at the end of [Security](06-security.md).

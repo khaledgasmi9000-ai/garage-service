@@ -1,13 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { config } from './config';
 import {
   Appointment,
   BookingRequest,
   Customer,
   CustomerDetail,
   CustomerInput,
-  DemoEmail,
   Invoice,
   InvoiceSummary,
   OrderDetail,
@@ -26,8 +26,7 @@ import {
   Tracking,
 } from './models';
 
-/** Address of the gateway. Empty while the simulated API answers. */
-const GATEWAY = '';
+const GATEWAY = config.gateway;
 /** Rows shown on one page of a table. */
 export const PAGE_SIZE = 10;
 /** For the lists of choices in forms, which are not paged. */
@@ -190,18 +189,5 @@ export class InventoryApi {
     return this.http.get<Page<StockMovement>>(`${this.url}/${id}/movements`, {
       params: { size: 50 },
     });
-  }
-}
-
-/** Only exists in the simulated API. */
-@Injectable({ providedIn: 'root' })
-export class DemoApi {
-  private readonly http = inject(HttpClient);
-
-  emails() {
-    return this.http.get<DemoEmail[]>('/api/demo/emails');
-  }
-  reset() {
-    return this.http.post<void>('/api/demo/reset', {});
   }
 }

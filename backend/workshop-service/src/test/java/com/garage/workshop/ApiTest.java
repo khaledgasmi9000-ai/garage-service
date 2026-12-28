@@ -21,14 +21,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import com.garage.workshop.stock.SimulatedInventory;
-
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Calls the API like the frontend does, on a real MySQL. The tests share one database: each uses its own plate. */
-// The stock only answers when a test asks for it: a reply in the middle of a step would make the result random.
-@SpringBootTest(properties = { "garage.booking-limit=1000", "garage.stock-reply-ms=3600000" })
+@SpringBootTest(properties = { "garage.booking-limit=1000", "garage.outbox-delay-ms=3600000" })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 abstract class ApiTest {
@@ -46,7 +43,7 @@ abstract class ApiTest {
 	@Autowired
 	JdbcTemplate jdbc;
 	@Autowired
-	SimulatedInventory inventory;
+	FakeInventory inventory;
 
 	record User(String username, String fullName, String... roles) {
 	}

@@ -140,7 +140,7 @@ Each queue has its own dead-letter queue, named with a `.dlq` suffix, and one co
 }
 ```
 
-`parts.unavailable` lists the missing parts with their names, so that Workshop can show them.
+`parts.unavailable` lists the missing parts with their names, so that Workshop can show them. It is sent again only when that list changes, with `first` set to false: the screen is updated, but the shop gets one email per order.
 
 Events carry what the receivers need, so Notification never has to call another service.
 

@@ -70,7 +70,7 @@ erDiagram
 |---|---|
 | `part` | reference (unique), name, unit_price, quantity_on_hand, quantity_reserved, low_stock_threshold, active |
 | `stock_movement` | part_id, type (`RECEIPT`, `CONSUMPTION`, `ADJUSTMENT`), quantity, reason, created_by |
-| `reservation` | repair_order_id (unique), status (`PENDING`, `RESERVED`, `CONSUMED`, `RELEASED`) |
+| `reservation` | repair_order_id (unique), order_number, status (`PENDING`, `RESERVED`, `CONSUMED`, `RELEASED`), missing: what was missing at the last attempt |
 | `reservation_line` | reservation_id, part_id, quantity |
 | `outbox_event`, `processed_event` | same as in Workshop |
 
@@ -80,7 +80,7 @@ Reservation rules:
 
 1. **All or nothing:** a reservation covers every part of the order, or stays `PENDING`.
 2. **Safe with simultaneous requests:** the part rows are locked during the operation, always in id order to avoid deadlocks.
-3. **Automatic retry:** when stock is received, pending reservations are tried again, oldest first.
+3. **Automatic retry:** when stock is received or an order is cancelled, pending reservations are tried again, oldest first. They are also tried every minute, in case the service stopped between the two.
 
 ## notification_db
 

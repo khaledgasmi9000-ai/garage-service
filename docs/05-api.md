@@ -102,6 +102,6 @@ When Workshop calls Inventory, it passes on the token of the signed-in user.
 | 404 | Not found, including an unknown tracking token |
 | 409 | Not possible in the current status, or changed by someone else |
 | 429 | Too many booking requests from one address |
-| 503 | Inventory cannot be reached |
+| 503 | A service cannot be reached |
 
-Each service publishes its OpenAPI description through springdoc, in the development profile only.
+An OpenAPI description, through springdoc, is planned but not built.

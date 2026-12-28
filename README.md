@@ -2,7 +2,7 @@
 
 A web platform for a vehicle repair shop. It follows a car from the booking request to the invoice.
 
-> **Status:** architecture approved on 2026-12-28. The frontend is approved and runs with a simulated API. The backend runs in Docker, and the Workshop API covers the whole path from booking to invoice, with a simulated stock. Inventory, emails and the link with the frontend come next. See the [handover notes](docs/11-handover.md).
+> **Status:** version 1 works from the booking form to the invoice, in the browser, with stock and emails. The demo still has to be rehearsed. See the [handover notes](docs/11-handover.md).
 
 - **Clients** book a fixed-price service or a diagnosis on a public page, then follow the repair through a private link.
 - **Staff** (mechanics, managers, admin) sign in to handle appointments, repairs, parts and invoices.
@@ -41,17 +41,23 @@ Read them in this order. If time is short, review 1, 4 and 10 first: they hold t
 
 ## Start
 
-Needs Docker, and Node.js for the frontend. Details in [Deployment](docs/07-deployment.md).
+Needs Docker, and Node.js for the scripts. Details in [Deployment](docs/07-deployment.md).
 
 ```text
 copy .env.example .env          (then fill in the values)
 docker compose up -d --build
-node infra/smoke-test.mjs       (checks sign-in and token checks)
-
-cd frontend
-npm install
-npx ng serve                    (http://localhost:4200, still with simulated data)
+node infra/smoke-test.mjs       (checks sign-in and access)
+node infra/demo-data.mjs        (optional: invented parts, visits and repairs)
 ```
+
+| Address | What |
+|---|---|
+| http://localhost:4200 | Client site. The staff area is under `/staff` |
+| http://localhost:8025 | Every email the platform sends |
+| http://localhost:15672 | RabbitMQ console, user `garage` |
+| http://localhost:8180 | Keycloak console, user `admin` |
+
+Demo accounts: `sami` and `nour` (mechanics), `leila` (manager), `karim` (admin). Their password is `DEMO_PASSWORD` in `.env`.
 
 ## Repository layout
 
@@ -66,8 +72,10 @@ garage-platform/
   frontend/                Angular application
   infra/
     keycloak/              realm definition: roles, client, demo users
+    keycloak-theme/        look of the sign-in page
     mysql/                 database and user creation
     smoke-test.mjs         checks sign-in and access on a running installation
+    demo-data.mjs          fills an empty installation with invented data
     flow-test.mjs          runs both kinds of repair on it, for development
   docker-compose.yml
   .env.example             variable names, without real secrets

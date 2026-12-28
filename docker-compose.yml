@@ -67,7 +67,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       DEMO_PASSWORD: ${DEMO_PASSWORD:?}
     ports: ["127.0.0.1:8180:8080"]
-    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak-theme:/opt/keycloak/themes/garage:ro
     depends_on:
       mysql: { condition: service_healthy }
     healthcheck:
@@ -84,6 +86,7 @@ services:
       <<: *token-check
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
+      INVENTORY_URL: http://inventory-service:8082
       BOOKING_LIMIT: ${BOOKING_LIMIT:-5}
       WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
@@ -105,6 +108,8 @@ services:
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
       MAIL_HOST: mailpit
+      WEB_URL: http://localhost:4200
+      SHOP_EMAIL: ${SHOP_EMAIL:-workshop@garage.example}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
 
@@ -121,6 +126,19 @@ services:
       keycloak: { condition: service_healthy }
       workshop-service: { condition: service_healthy }
       inventory-service: { condition: service_healthy }
+
+  frontend:
+    build: frontend
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      # Addresses seen by the browser.
+      GATEWAY_URL: http://localhost:8080
+      KEYCLOAK_URL: http://localhost:8180
+    ports: ["127.0.0.1:4200:80"]
+    depends_on:
+      # Makes "docker compose up" return once everything answers.
+      gateway: { condition: service_healthy }
 
 volumes:
   mysql-data:

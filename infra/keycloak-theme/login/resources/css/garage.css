@@ -1,0 +1,40 @@
+/* Same values as frontend/src/styles.scss. */
+@font-face { font-family: Barlow; font-weight: 400; src: url(../fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; src: url(../fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --red: #d2351a;
+  --red-dark: #a92711;
+  --ink: #17191b;
+  --ground: #f3f3f0;
+  --head: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --pf-v5-global--FontFamily--text: Barlow, Arial, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--head);
+  --pf-v5-global--FontSize--md: 1rem;
+  --pf-v5-global--primary-color--100: var(--red);
+  --pf-v5-global--primary-color--200: var(--red-dark);
+  --pf-v5-global--link--Color: var(--red-dark);
+  --keycloak-card-top-color: transparent;
+}
+
+.login-pf body {
+  background: linear-gradient(to bottom, var(--red) 0 45%, var(--ground) 45%) fixed;
+}
+.pf-v5-c-login { padding: 32px 16px; }
+.pf-v5-c-login__container { grid-template-columns: minmax(0, 420px); }
+#kc-header-wrapper {
+  font: 700 1.5rem/1.2 var(--head);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pf-v5-c-login__main {
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: 0 6px 24px #0000002e;
+}
+.pf-v5-c-login__main-header { padding: 32px 32px 8px; }
+.pf-v5-c-login__main-body { padding: 0 32px 24px; }
+#kc-page-title { color: var(--ink); font: 700 2rem/1.1 var(--head); }
+.pf-v5-c-form-control > input { min-height: 44px; }
+.pf-v5-c-button.pf-m-primary { min-height: 48px; border-radius: 4px; font-weight: 600; }

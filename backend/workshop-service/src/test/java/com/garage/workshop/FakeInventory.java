@@ -1,32 +1,29 @@
-package com.garage.workshop.stock;
+package com.garage.workshop;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.garage.workshop.common.Problem;
 import com.garage.workshop.order.RepairOrderService;
+import com.garage.workshop.stock.PartCatalog;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Stands in for the Inventory service and for RabbitMQ. To be deleted when they are connected.
- * It knows the parts of the demo, and answers the parts.requested events waiting in the outbox.
- * Everything is in stock except the timing belt kit, so that both answers can be tried.
+ * Stands in for the Inventory service in the tests of Workshop.
+ * Everything is in stock except the timing belt kit. It answers when a test asks for it.
  */
+@Primary
 @Component
-public class SimulatedInventory implements PartCatalog {
-
-	private static final Logger log = LoggerFactory.getLogger(SimulatedInventory.class);
+class FakeInventory implements PartCatalog {
 
 	private static final long OUT_OF_STOCK = 6;
 
@@ -50,7 +47,7 @@ public class SimulatedInventory implements PartCatalog {
 	private final TransactionTemplate transaction;
 	private final RepairOrderService orders;
 
-	SimulatedInventory(JdbcTemplate jdbc, JsonMapper json, TransactionTemplate transaction,
+	FakeInventory(JdbcTemplate jdbc, JsonMapper json, TransactionTemplate transaction,
 			@Lazy RepairOrderService orders) {
 		this.jdbc = jdbc;
 		this.json = json;
@@ -70,18 +67,12 @@ public class SimulatedInventory implements PartCatalog {
 			.orElseThrow(() -> Problem.invalid("This part does not exist."));
 	}
 
-	@Scheduled(initialDelayString = "${garage.stock-reply-ms:1000}", fixedDelayString = "${garage.stock-reply-ms:1000}")
-	public void answerRequests() {
+	void answerRequests() {
 		var waiting = jdbc.query(
 				"SELECT id, payload FROM outbox_event WHERE type = 'parts.requested' AND sent_at IS NULL ORDER BY id",
 				(row, i) -> new Request(row.getLong("id"), row.getString("payload")));
 		for (var request : waiting) {
-			try {
-				transaction.executeWithoutResult(status -> answer(request));
-			}
-			catch (RuntimeException e) {
-				log.warn("Request {} is tried again in a second: {}", request.id(), e.getMessage());
-			}
+			transaction.executeWithoutResult(status -> answer(request));
 		}
 	}
 

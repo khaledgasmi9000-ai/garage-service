@@ -3,6 +3,8 @@
   "displayName": "Garage",
   "enabled": true,
   "sslRequired": "external",
+  "loginTheme": "garage",
+  "loginWithEmailAllowed": false,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
   "bruteForceProtected": true,

@@ -125,7 +125,7 @@ export class Appointments {
     this.forms.open(
       {
         title: 'Cancel this visit?',
-        text: `Call ${a.contactName} at ${a.contactPhone} first: no email is sent.`,
+        text: `${a.contactName} gets an email. If the visit is soon, also call ${a.contactPhone}.`,
         submit: 'Cancel visit',
         done: 'Visit cancelled.',
         save: () => this.api.cancelVisit(a.id),

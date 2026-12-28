@@ -7,11 +7,11 @@ import {
 } from '@angular/core';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { includeBearerTokenInterceptor } from 'keycloak-angular';
 import { catchError, of } from 'rxjs';
 import { routes } from './app.routes';
 import { PublicApi } from './core/api';
-import { authInterceptor } from './core/auth';
-import { mockApiInterceptor } from './mock/mock-api.interceptor';
+import { keycloakProviders, sessionInterceptor } from './core/auth';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,8 +21,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
-    // Without mockApiInterceptor, requests go to the real gateway.
-    provideHttpClient(withInterceptors([authInterceptor, mockApiInterceptor])),
+    provideHttpClient(withInterceptors([sessionInterceptor, includeBearerTokenInterceptor])),
+    ...keycloakProviders,
     provideAppInitializer(() =>
       inject(PublicApi)
         .loadShop()

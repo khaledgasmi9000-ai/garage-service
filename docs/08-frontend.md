@@ -11,6 +11,7 @@ One Angular 22 application with two areas: a public one without login, and a sta
 | `/track/:token` | Repair progress, quote, approve or refuse | Public, with link |
 | `/staff` | Sends each role to its first screen | Staff |
 | `/staff/appointments` | Table of all visits with their status, filtered by dates. Confirm, check in, add walk-ins | MANAGER |
+| `/sign-in-error` | The account has no role, or the server does not answer | Public |
 | `/staff/orders` | One table, with a search field and a status list. A mechanic sees only their own | Staff |
 | `/staff/orders/:id` | Diagnosis, quote, history and the next possible action | MANAGER, assigned MECHANIC |
 | `/staff/parts` | Parts, available stock, receipts | MANAGER; MECHANIC read-only |

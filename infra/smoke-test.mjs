@@ -23,6 +23,7 @@ await check('a token with a changed role is refused', 401, () => {
   claims.realm_access.roles = ['ADMIN', 'MANAGER'];
   return status('/api/workshop/me', [head, Buffer.from(JSON.stringify(claims)).toString('base64url'), signature].join('.'));
 });
-await check('Inventory accepts the token too', 404, () => status('/api/inventory/not-built-yet', tokens.sami));
+await check('Inventory accepts the token too', 200, () => status('/api/inventory/parts', tokens.sami));
+await check('the website answers', 200, async () => (await fetch('http://localhost:4200/staff')).status);
 
 finish();

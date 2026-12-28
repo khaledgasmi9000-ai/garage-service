@@ -15,6 +15,10 @@ spring:
     gateway:
       server:
         webflux:
+          httpclient:
+            # A service that does not answer must not keep the user waiting.
+            connect-timeout: 2000
+            response-timeout: 20s
           # Adds the address of the caller at the end of X-Forwarded-For. Workshop only trusts that last value.
           trusted-proxies: ".*"
           routes:

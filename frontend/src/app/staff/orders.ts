@@ -123,7 +123,7 @@ const FILTERS: { label: string; statuses: OrderStatus[] }[] = [
   `,
   styles: `
     .work {
-      min-width: 200px;
+      min-width: 160px;
     }
   `,
 })

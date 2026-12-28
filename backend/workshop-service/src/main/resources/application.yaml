@@ -25,6 +25,16 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     username: garage
     password: ${RABBITMQ_PASSWORD:}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        # One event at a time, in order. Three attempts, then the dead-letter queue.
+        prefetch: 1
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
   mvc:
     problemdetails:
       enabled: true
@@ -37,6 +47,7 @@ spring:
           audiences: garage-api
 
 garage:
+  inventory-url: ${INVENTORY_URL:http://localhost:8082}
   # Booking forms accepted from one address in 10 minutes.
   booking-limit: ${BOOKING_LIMIT:5}
 

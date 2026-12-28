@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PublicApi } from '../core/api';
 import { Auth } from '../core/auth';
 import { Role } from '../core/models';
@@ -28,7 +28,7 @@ const LINKS: { path: string; label: string; roles?: Role[] }[] = [
       </nav>
       <div class="user">
         <span>{{ auth.user()?.fullName }}</span>
-        <button type="button" (click)="leave()">Sign out</button>
+        <button type="button" (click)="auth.logout()">Sign out</button>
       </div>
     </header>
     <main><router-outlet /></main>
@@ -86,7 +86,7 @@ const LINKS: { path: string; label: string; roles?: Role[] }[] = [
       text-decoration: underline;
       cursor: pointer;
     }
-    @media (max-width: 1000px) {
+    @media (max-width: 1100px) {
       header {
         grid-template-columns: 1fr auto;
       }
@@ -109,13 +109,7 @@ const LINKS: { path: string; label: string; roles?: Role[] }[] = [
 export class StaffLayout {
   protected readonly auth = inject(Auth);
   protected readonly shop = inject(PublicApi).shop;
-  private readonly router = inject(Router);
   protected readonly links = computed(() =>
     LINKS.filter((l) => !l.roles || this.auth.hasRole(...l.roles)),
   );
-
-  protected leave() {
-    this.auth.logout();
-    this.router.navigateByUrl('/staff/login');
-  }
 }

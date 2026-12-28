@@ -50,14 +50,15 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 copy .env.example .env      (then fill in the values)
 docker compose up -d --build
 node infra/smoke-test.mjs
+node infra/demo-data.mjs    (optional)
 ```
 
-The last command checks the result: it signs in with the four demo accounts and calls the API through the gateway.
+- `smoke-test.mjs` checks the result: it signs in with the four demo accounts and calls the API through the gateway.
+- `demo-data.mjs` fills an empty installation with parts, services, visits and repairs in every status. It does nothing if parts already exist.
 
 - Health checks make the services wait for MySQL, RabbitMQ and Keycloak.
 - **The first start takes a few minutes**: Keycloak creates its tables, which took about 2 minutes on the development machine.
 - Flyway creates the tables of the services on first start.
-- Later, a `demo` profile will load sample parts, appointments and repairs.
 - Data survives restarts in Docker volumes. `docker compose down -v` erases it.
 
 ## Daily development
@@ -66,12 +67,26 @@ Rebuilding containers after every change is slow. Run only the infrastructure in
 
 ```text
 docker compose up -d mysql rabbitmq keycloak mailpit
+docker compose stop frontend         (before ng serve, which uses the same port)
 ```
 
 They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory) and 8083 (Notification), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`).
 
 Only `gateway` and the infrastructure open a port, and only for this machine (`127.0.0.1`). The gateway container calls the service containers, so run the gateway on the machine too when a service runs there.
 
+### Checks
+
+| Command | Checks |
+|---|---|
+| `mvnw test`, in each folder of `backend` | Rules, access and messaging, on real MySQL and RabbitMQ containers. Docker must run |
+| `npm test -- --watch=false`, in `frontend` | Sign-in and table search |
+| `node infra/smoke-test.mjs` | A running installation: sign-in, roles, refused tokens |
+| `node infra/flow-test.mjs` | A running installation: both kinds of repair, stock and emails. Leaves test records |
+
+`flow-test.mjs` sends three booking forms. With the normal limit of 5 in 10 minutes, a second run is refused: raise `BOOKING_LIMIT` in `.env` for development.
+
 ## Selling to a shop
+
+The addresses `http://localhost:...` in `docker-compose.yml` and in the Keycloak realm are the ones the browser uses. Replace them all with the addresses of the shop.
 
 Each shop gets its own server, `.env` file, database and Keycloak. Name, tax, currency and labor rate are settings, so the code stays identical for all shops.
