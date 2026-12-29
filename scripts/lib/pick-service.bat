@@ -2,7 +2,7 @@
 rem Used by the other scripts: puts the name of a service in SERVICE. Takes it from the command line, or asks.
 set "SERVICE="
 if not "%~1"=="" (
-  for %%s in (frontend gateway workshop-service inventory-service notification-service keycloak rabbitmq mysql mailpit) do if /i "%~1"=="%%s" set "SERVICE=%%s"
+  for %%s in (frontend gateway workshop-service inventory-service notification-service keycloak rabbitmq mysql mailpit backup) do if /i "%~1"=="%%s" set "SERVICE=%%s"
 ) else (
   echo   1  frontend
   echo   2  gateway
@@ -13,12 +13,13 @@ if not "%~1"=="" (
   echo   7  rabbitmq
   echo   8  mysql
   echo   9  mailpit
+  echo   0  backup
   echo.
-  choice /c 123456789 /n /m "Which service? "
+  choice /c 1234567890 /n /m "Which service? "
   call :name
 )
 if defined SERVICE exit /b 0
-echo Unknown service. Use one of: frontend, gateway, workshop-service, inventory-service, notification-service, keycloak, rabbitmq, mysql, mailpit
+echo Unknown service. Use one of: frontend, gateway, workshop-service, inventory-service, notification-service, keycloak, rabbitmq, mysql, mailpit, backup
 exit /b 1
 
 :name
@@ -31,4 +32,5 @@ if %errorlevel%==6 set "SERVICE=keycloak"
 if %errorlevel%==7 set "SERVICE=rabbitmq"
 if %errorlevel%==8 set "SERVICE=mysql"
 if %errorlevel%==9 set "SERVICE=mailpit"
+if %errorlevel%==10 set "SERVICE=backup"
 exit /b 0

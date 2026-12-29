@@ -11,7 +11,7 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 | Backend | Complete for version 1: Workshop, Inventory, Notification, gateway |
 | Docker | Everything starts with one command, from empty volumes. Demo data comes from a script |
 | API description | At http://localhost:8080/api/docs, written from the code |
-| Added after version 1 | API page, dashboard, PDF invoice, low-stock email |
+| Added after version 1 | API page, dashboard, PDF invoice, low-stock email, daily backup |
 | Not built | Business client (B2B) accounts |
 
 ## Working agreements with the owner
@@ -353,6 +353,26 @@ The invoice was printed to PDF with Edge: one A4 page.
 - The low-stock email is checked by the tests in two halves, the event in Inventory and the email in Notification. The whole chain was not run on the running platform, to leave its data alone: it is test 31 of the [Test plan](12-test-plan.md).
 
 **Also fixed:** the labels of the totals were not aligned on quotes and invoices.
+
+## Part 15: daily backup (2026-12-28)
+
+**Built:** `infra/backup/backup.sh`, the `backup` container, `scripts/backup-now.bat`, `scripts/restore-backup.bat`. How to use them: [Backups](07-deployment.md#backups).
+
+**Decisions**
+
+- No cron. The script looks every 30 seconds whether a backup was made since the last planned time. A computer that is off at night therefore still gets its backup.
+- The four databases are read in one transaction, so that a repair and its stock match in the file.
+- The script checks the last line of the file, which `mysqldump` writes only when it is complete, before giving it its final name. Old files are removed only after a success.
+- It uses the `root` account of MySQL, because a restore creates the databases again. The accounts of the services are not in the file: `infra/mysql/init.sh` creates them, so on a new computer start the platform once, then restore.
+- A folder of the computer and not a Docker volume, so that `down -v` does not erase the backups with the data.
+- No email on failure. The state of the container shows it.
+
+**Checked on 2026-12-28,** on a separate MySQL, never on the data of the platform: first backup, missed day, 3 files kept, two backups at once, MySQL stopped, cut file refused, and both scripts. A backup of the platform was restored there: the 130 tables had the same checksums. The first real run at 02:00 worked, on 2026-12-29. Not checked: a restore followed by the real services starting.
+
+## Part 16: GitHub and the `.env` guide (2026-12-29)
+
+- The code is in a public GitHub repository, branches `main` and `develop`. Before the first push, the whole history was searched for the generated passwords and for private keys: none.
+- [Filling in the `.env` file](13-environment-file.md) explains every value. A new setting must be added there and in `.env.example`.
 
 ## Differences from the approved documents
 

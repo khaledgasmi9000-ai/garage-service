@@ -39,10 +39,11 @@ Read them in this order. If time is short, review 1, 4 and 10 first: they hold t
 | 10 | [Decisions](docs/10-decisions.md) | What was chosen, why, and what is still open? |
 | 11 | [Handover notes](docs/11-handover.md) | What is built, why, and what comes next? |
 | 12 | [Test plan](docs/12-test-plan.md) | How do I try every feature by hand? |
+| 13 | [The `.env` file](docs/13-environment-file.md) | Which passwords and settings must I fill in? |
 
 ## Start
 
-Needs Docker, and Node.js for the scripts. Details in [Deployment](docs/07-deployment.md).
+Needs Docker, and Node.js for the scripts. Details in [Deployment](docs/07-deployment.md) and [The `.env` file](docs/13-environment-file.md).
 
 ```text
 copy .env.example .env          (then fill in the values)

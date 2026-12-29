@@ -32,6 +32,32 @@ services:
       interval: 5s
       retries: 30
 
+  backup:
+    # The same image as the server: it holds the matching mysqldump.
+    image: mysql:8.4
+    restart: unless-stopped
+    mem_limit: 256m
+    entrypoint: ["/bin/bash", "/backup.sh"]
+    environment:
+      TZ: ${SHOP_TIME_ZONE:-Africa/Tunis}
+      BACKUP_TIME: ${BACKUP_TIME:-02:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - ./infra/backup/backup.sh:/backup.sh:ro
+      # A folder of the machine, not a Docker volume: "docker compose down -v" does not erase it.
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      mysql: { condition: service_healthy }
+      # Creates its tables on the first start: the first backup then holds them.
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      # Unhealthy when the last daily backup is missing.
+      test: ["CMD", "/bin/bash", "/backup.sh", "check"]
+      interval: 30s
+      start_period: 2m
+      start_interval: 2s
+
   rabbitmq:
     image: rabbitmq:4.3.9-management
     hostname: rabbitmq

@@ -38,6 +38,7 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 | `keycloak` | `keycloak/keycloak:26.8.4` | http://localhost:8180 |
 | `rabbitmq` | `rabbitmq:4.3.9-management` | http://localhost:15672 (console) |
 | `mysql` | `mysql:8.4` | localhost:3306 |
+| `backup` | `mysql:8.4` | None. Writes in the `backups` folder |
 | `mailpit` | `axllent/mailpit:v1.35.1` | http://localhost:8025 (inbox) |
 
 - The project uses the default ports. Keycloak is the exception: its default, 8080, is taken by the gateway, so it uses 8180.
@@ -53,6 +54,7 @@ node infra/smoke-test.mjs
 node infra/demo-data.mjs    (optional)
 ```
 
+- [Filling in the `.env` file](13-environment-file.md) explains each value.
 - `smoke-test.mjs` checks the result: it signs in with the four demo accounts and calls the API through the gateway.
 - `demo-data.mjs` fills an empty installation with parts, services, visits and repairs in every status. It does nothing if parts already exist.
 
@@ -77,10 +79,30 @@ The `scripts` folder holds one `.bat` file per command. Double-click it, or run 
 | `queues` | Messages waiting in RabbitMQ, dead letters included |
 | `check` | Sign-in, roles and refused tokens, on the running platform |
 | `reset-data` | **Erases all the data**, then loads the demo data. Asks first |
+| `backup-now` | Makes a backup at once |
+| `restore-backup` | **Replaces all the data** with those of a backup. Asks first |
 | `rebuild-service` | Builds one service again after a change in its code |
 | `dev-infra` | Runs only MySQL, RabbitMQ, Keycloak and Mailpit in Docker |
 | `dev-run` | Runs one service, or the website, from its source code |
 | `test-all` | Every automatic test |
+
+## Backups
+
+The `backup` container copies the four databases once a day into one compressed file, such as `backups/garage_2026-12-28_020000.sql.gz`. The accounts of the staff are inside, since Keycloak keeps them in MySQL.
+
+| In `.env` | Default | Meaning |
+|---|---|---|
+| `BACKUP_TIME` | `02:00` | Time of the daily backup, in the time zone of the shop |
+| `BACKUP_KEEP` | `14` | Number of files kept. Those made by hand count too |
+| `BACKUP_DIR` | `./backups` | Folder of the files. Use another disk, or a synchronized folder, in a real shop |
+
+- If the computer was off at that time, the backup is made at the next start. The first one is made at installation.
+- The shop can keep working during a backup.
+- A failed backup is tried again every 5 minutes, and never replaces a good one. When the daily backup is missing, `status` shows the container as `unhealthy`, and `logs backup` tells why.
+- `restore-backup` stops the services, saves the present state as one more backup, restores the chosen file, then starts everything again. A cut or damaged file is refused.
+- `reset-data` and `docker compose down -v` do not erase the backups.
+- **The files hold the personal data of the clients and are not encrypted.** Git ignores the default folder. Protect any other folder you choose.
+- Not in the backups: `.env` (keep a copy in a safe place), the messages waiting in RabbitMQ, and the test inbox. Before a restore, check with `queues` that nothing is waiting: such a message would be applied to the restored data.
 
 ## Daily development
 

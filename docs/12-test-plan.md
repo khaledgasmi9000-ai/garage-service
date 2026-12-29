@@ -9,6 +9,7 @@ Manual tests of version 1 in the browser, with the demo data. The automatic chec
 | Client site | Book one or more fixed-price services, or a diagnosis | [Scope](01-scope.md) |
 | Private link | Follow the repair, approve or refuse a quote | [Security](06-security.md) |
 | Dashboard | Visits, repairs by stage, amounts invoiced, parts to order | [Frontend](08-frontend.md) |
+| Backup | Daily copy of the databases, and restore | [Deployment](07-deployment.md#backups) |
 | Appointments | Confirm, reject, cancel, check in, add a walk-in | [Workflow](04-workflow-and-events.md) |
 | Repairs | Assign a mechanic, diagnose, quote, repair, hand over | [Workflow](04-workflow-and-events.md) |
 | Parts | Receive and correct stock, see its history, reserve automatically | [Data model](03-data-model.md) |
@@ -96,6 +97,14 @@ Not built: B2B accounts.
 | 33 | `leila` | Open the link of the email | Parts opens on the low stock only, with Coolant |
 | 34 | `leila` | Correct the stock back | Coolant leaves "Parts to order" of the Dashboard |
 | 35 | `sami` | Open http://localhost:4200/staff/dashboard | Sent back to Repairs |
+
+## 8. Backup and restore
+
+| # | Do | Expect |
+|---|---|---|
+| 36 | `scripts\backup-now.bat` | One more file in `backups` |
+| 37 | As `leila`, change the phone of a client. Then `scripts\restore-backup.bat`, with the file of test 36 | After about two minutes, the old phone is back |
+| 38 | `scripts\restore-backup.bat`, answer anything but RESTORE | "Nothing was changed" |
 
 ## Starting again with clean data
 

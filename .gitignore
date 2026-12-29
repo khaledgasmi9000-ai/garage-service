@@ -1,6 +1,9 @@
 # Passwords of this machine. .env.example lists the names only.
 .env
 
+# Copies of the databases: personal data
+backups/
+
 # Build output
 target/
 node_modules/

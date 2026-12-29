@@ -81,4 +81,4 @@ The browser reaches Keycloak at `http://localhost:8180`, but inside Docker, `loc
 
 ## Before a real installation
 
-HTTPS everywhere, the API page off (`API_DOCS=false`), new passwords, no demo users, Keycloak in production mode, daily database backups, only the reverse proxy exposed to the internet, and a check of local rules on personal data and invoicing.
+HTTPS everywhere, the API page off (`API_DOCS=false`), new passwords, no demo users, Keycloak in production mode, the daily backups on another disk, only the reverse proxy exposed to the internet, and a check of local rules on personal data and invoicing.
