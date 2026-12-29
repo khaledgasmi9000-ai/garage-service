@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -31,7 +32,7 @@ class WorkflowTests extends ApiTest {
 	}
 
 	@Test
-	void diagnosisFromBookingToInvoice() {
+	void diagnosisFromBookingToTheEnd() {
 		String plate = "187 TU 902";
 		String order = checkIn(book(plate, "The wheel shakes when I brake"), SAMI);
 		assertThat(statusOf(order)).isEqualTo("RECEIVED");
@@ -52,13 +53,19 @@ class WorkflowTests extends ApiTest {
 		assertThat(statusOf(order)).isEqualTo("READY_FOR_REPAIR");
 
 		post(SAMI, order + "/start").ok();
-		var completed = post(SAMI, order + "/complete").ok();
-		var invoice = get(SAMI, "/api/workshop/invoices/" + completed.get("invoiceId").asLong()).ok();
-		assertThat(invoice.get("number").asString()).matches("INV-\\d{4}-\\d{4}");
-		assertThat(invoice.get("orderNumber")).isEqualTo(completed.get("number"));
-		assertThat(invoice.get("lines")).hasSize(2);
-		assertAmount(invoice.get("total"), "281.435");
-		assertAmount(get(CLIENT, link(plate)).ok().get("invoiceTotal"), "281.435");
+		post(SAMI, order + "/complete").ok();
+		var event = completed(plate);
+		assertThat(event.get("orderNumber")).isEqualTo(get(SAMI, order).ok().get("number"));
+		assertThat(event.get("mechanicId").asString()).isEqualTo("id-of-sami");
+		assertThat(event.get("vehicle").asString()).isNotBlank();
+		assertThat(event.at("/customer/id").asLong()).isPositive();
+		assertThat(event.at("/customer/taxNumber").isNull()).isTrue();
+		assertThat(event.get("lines")).hasSize(2);
+		assertThat(event.get("lines").get(0).get("lineTotal").isNumber()).isTrue();
+		assertAmount(event.get("total"), "281.435");
+		assertAmount(event.get("subtotal"), "236.5");
+		assertThat(Instant.parse(event.get("completedAt").asString())).isBeforeOrEqualTo(Instant.now());
+		assertAmount(get(CLIENT, link(plate)).ok().get("totalToPay"), "281.435");
 
 		var delivered = post(LEILA, order + "/deliver").ok();
 		assertThat(delivered.get("history").valueStream().map(change -> change.get("status").asString()))
@@ -69,7 +76,7 @@ class WorkflowTests extends ApiTest {
 	}
 
 	@Test
-	void fixedPriceFromBookingToInvoice() {
+	void fixedPriceFromBookingToTheEnd() {
 		String plate = "142 TU 3856";
 		long oil = service("Oil change", "145", 1, 2);
 		long pads = service("Brake pads", "135", 4);
@@ -83,8 +90,16 @@ class WorkflowTests extends ApiTest {
 		inventory.answerRequests();
 		assertThat(statusOf(order)).isEqualTo("READY_FOR_REPAIR");
 		post(SAMI, order + "/start").ok();
-		long invoice = post(SAMI, order + "/complete").ok().get("invoiceId").asLong();
-		assertAmount(get(LEILA, "/api/workshop/invoices/" + invoice).ok().get("total"), "280");
+		assertThat(get(CLIENT, link(plate)).ok().get("totalToPay").isNull()).isTrue();
+		post(SAMI, order + "/complete").ok();
+		assertAmount(completed(plate).get("total"), "280");
+	}
+
+	/** What Billing receives. */
+	private JsonNode completed(String plate) {
+		return json.readTree(jdbc.queryForObject("""
+				SELECT payload FROM outbox_event
+				WHERE type = 'repair.completed' AND JSON_VALUE(payload, '$.plateNumber') = ?""", String.class, plate));
 	}
 
 	@Test

@@ -8,7 +8,9 @@ Every URL below is called through the gateway at `http://localhost:8080`.
 |---|---|---|
 | `/api/public/**` | Workshop | No |
 | `/api/workshop/**` | Workshop | Yes |
+| `/api/business/**` | Workshop | Yes |
 | `/api/inventory/**` | Inventory | Yes |
+| `/api/billing/**` | Billing | Yes |
 | `/api/docs` | The gateway itself: [description of the API](#trying-the-api) | No |
 
 Notification has no API. Anything else returns 404.
@@ -20,7 +22,7 @@ Notification has no API. Anything else returns 404.
 | `GET /api/public/shop` | Shop name, address and phone |
 | `GET /api/public/services` | Fixed-price services with their prices |
 | `POST /api/public/appointments` | Send the booking form. `type` is `FIXED_PRICE` with one or more `serviceIds`, or `DIAGNOSIS` with a `problem` |
-| `GET /api/public/tracking/{token}` | Status, vehicle, quote and invoice total |
+| `GET /api/public/tracking/{token}` | Status, vehicle, quote and total to pay |
 | `POST /api/public/tracking/{token}/quote/approve` | Approve the quote. Body: `revision` |
 | `POST /api/public/tracking/{token}/quote/refuse` | Refuse the quote. Body: `revision`, `reason` (optional) |
 
@@ -35,7 +37,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 | Method and path | Purpose | Roles |
 |---|---|---|
 | `GET /api/workshop/me` | Current user. Creates or updates their `staff_member` record | All staff |
-| `GET /api/workshop/dashboard` | Visits to confirm and expected today, open repairs by status, amounts invoiced in the last six months | MANAGER |
+| `GET /api/workshop/dashboard` | Visits to confirm and expected today, open repairs by status | MANAGER |
 | `GET /api/workshop/staff?role=MECHANIC` | Mechanics available for assignment. A mechanic appears after their first sign-in | MANAGER |
 | `GET /api/workshop/appointments` | List, filtered with `from` and `to`. Visits needing an action come first, then the others, latest first | MANAGER |
 | `POST /api/workshop/appointments` | Create a walk-in | MANAGER |
@@ -47,6 +49,7 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `POST /api/workshop/services` | Create a service with its parts | MANAGER |
 | `PUT /api/workshop/services/{id}` | Change or deactivate a service | MANAGER |
 | `GET /api/workshop/customers?search=` | Find a customer | MANAGER |
+| `POST /api/workshop/customers` | Add a company | MANAGER |
 | `GET /api/workshop/customers/{id}` | Customer with vehicles and past repairs | MANAGER |
 | `PUT /api/workshop/customers/{id}` | Correct the name, phone or email. A new email renews the private links of open repairs | MANAGER |
 | `GET /api/workshop/repair-orders` | List, filtered with `search` (order or plate number) and `status` (comma-separated). A mechanic only gets their own | All staff |
@@ -57,12 +60,9 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `POST /api/workshop/repair-orders/{id}/quote/send` | Send the quote to the client | Assigned MECHANIC, MANAGER |
 | `POST /api/workshop/repair-orders/{id}/quote/revise` | Take back a sent quote | Assigned MECHANIC, MANAGER |
 | `POST /api/workshop/repair-orders/{id}/start` | Start the repair | Assigned MECHANIC |
-| `POST /api/workshop/repair-orders/{id}/complete` | Finish and create the invoice | Assigned MECHANIC |
+| `POST /api/workshop/repair-orders/{id}/complete` | Finish. Billing then makes the invoice | Assigned MECHANIC |
 | `POST /api/workshop/repair-orders/{id}/deliver` | Hand over the car | MANAGER |
 | `POST /api/workshop/repair-orders/{id}/cancel` | Cancel the order | MANAGER |
-| `GET /api/workshop/invoices` | List, filtered with `search` (invoice number, client or plate), `from` and `to` | MANAGER |
-| `GET /api/workshop/invoices/{id}` | Invoice details | MANAGER, assigned MECHANIC |
-| `GET /api/workshop/invoices/{id}/pdf` | The invoice as a PDF file | MANAGER, assigned MECHANIC |
 | `GET /api/workshop/settings` | Shop settings. Mechanics need the tax and labor rates to write a quote | All staff |
 | `PUT /api/workshop/settings` | Change the settings | ADMIN |
 
@@ -79,6 +79,38 @@ The booking response does not contain the tracking link. It is only sent by emai
 | `GET /api/inventory/parts/{id}/movements` | Stock history | MANAGER |
 
 When Workshop calls Inventory, it passes on the token of the signed-in user.
+
+## Billing
+
+| Method and path | Purpose | Roles |
+|---|---|---|
+| `GET /api/billing/invoices` | List, filtered with `search` (invoice or repair number, client or plate), `from` and `to` | MANAGER |
+| `GET /api/billing/invoices/{id}` | Invoice details | MANAGER, assigned MECHANIC |
+| `GET /api/billing/invoices/{id}/pdf` | The invoice as a PDF file | MANAGER, assigned MECHANIC |
+| `GET /api/billing/repairs/{repairOrderId}` | Invoice of a repair: `PREPARING`, `MONTHLY` or `ISSUED` | MANAGER, assigned MECHANIC |
+| `GET /api/billing/summary` | Amounts invoiced in the last six months | MANAGER |
+| `GET /api/billing/clients/{customerId}` | How a company is invoiced | MANAGER |
+| `PUT /api/billing/clients/{customerId}` | Change it: `PER_REPAIR` or `MONTHLY` | MANAGER |
+
+A mechanic never opens a monthly invoice, since it also holds the repairs of others.
+
+## Companies
+
+For the role `BUSINESS`. The company comes from the token, and a document of another company answers 404.
+
+| Method and path | Purpose | Service |
+|---|---|---|
+| `GET /api/business/me` | Name of the user and of the company | Workshop |
+| `GET /api/business/vehicles` | Vehicles of the company | Workshop |
+| `GET /api/business/appointments` | Visits not started yet | Workshop |
+| `POST /api/business/appointments` | Book a visit | Workshop |
+| `GET /api/business/repair-orders` | Repairs, with `search` and `status` | Workshop |
+| `GET /api/business/repair-orders/{id}` | One repair, as on the private link | Workshop |
+| `POST /api/business/repair-orders/{id}/quote/approve` | Approve the quote. Body: `revision` | Workshop |
+| `POST /api/business/repair-orders/{id}/quote/refuse` | Refuse the quote. Body: `revision`, `reason` (optional) | Workshop |
+| `GET /api/billing/business/invoices` | Invoices, same filters as for the staff | Billing |
+| `GET /api/billing/business/invoices/{id}` | Invoice details | Billing |
+| `GET /api/billing/business/invoices/{id}/pdf` | The invoice as a PDF file | Billing |
 
 ## Conventions
 
@@ -109,13 +141,13 @@ When Workshop calls Inventory, it passes on the token of the signed-in user.
 
 ## Trying the API
 
-The page http://localhost:8080/api/docs describes every endpoint (OpenAPI, shown with Swagger UI). Choose Workshop or Inventory at the top, open an endpoint, press **Try it out**, then **Execute**. It works on the real data.
+The page http://localhost:8080/api/docs describes every endpoint (OpenAPI, shown with Swagger UI). Choose Workshop, Inventory or Billing at the top, open an endpoint, press **Try it out**, then **Execute**. It works on the real data.
 
 Endpoints with a lock need a token:
 
 1. Run `node infra/token.mjs leila`, with the name of any demo account.
 2. Press **Authorize**, paste the token, and press Authorize again. It lasts 5 minutes.
 
-The descriptions alone, for other tools: `/api/docs/workshop` and `/api/docs/inventory`.
+The descriptions alone, for other tools: `/api/docs/workshop`, `/api/docs/inventory` and `/api/docs/billing`.
 
 The page is written from the code of the services, roles included. For an endpoint open to a mechanic, it also says when that mechanic must be the assigned one. `API_DOCS=false` in `.env` turns it off.

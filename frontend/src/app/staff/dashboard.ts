@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { InventoryApi, WorkshopApi } from '../core/api';
+import { BillingApi, InventoryApi, WorkshopApi } from '../core/api';
 import { loader, refreshEvery } from '../core/ui';
 import { MoneyPipe } from '../shared/money';
 import { STAGES } from '../shared/status';
@@ -44,25 +44,28 @@ const OPEN_STAGES = STAGES.slice(0, 6);
               }
             </ul>
           </section>
-
-          <section class="panel stack">
-            <h2>Invoiced, tax included</h2>
-            <ul class="months">
-              @for (m of months(); track m.month) {
-                <li [class.now]="$last">
-                  <span>{{ m.month + '-01' | date: 'MMM y' }}</span>
-                  <span class="track"><span class="bar" [style.width.%]="m.share"></span></span>
-                  <span class="num">
-                    {{ m.total | money }}
-                    <small>{{ m.invoices }} {{ m.invoices === 1 ? 'invoice' : 'invoices' }}</small>
-                  </span>
-                </li>
-              }
-            </ul>
-          </section>
         } @else if (!data.error()) {
           <p>Loading the dashboard…</p>
         }
+
+        <section class="panel stack">
+          <h2>Invoiced, tax included</h2>
+          @if (billing.error()) {
+            <p class="error" role="alert">{{ billing.error() }}</p>
+          }
+          <ul class="months">
+            @for (m of months(); track m.month) {
+              <li [class.now]="$last">
+                <span>{{ m.month + '-01' | date: 'MMM y' }}</span>
+                <span class="track"><span class="bar" [style.width.%]="m.share"></span></span>
+                <span class="num">
+                  {{ m.total | money }}
+                  <small>{{ m.invoices }} {{ m.invoices === 1 ? 'invoice' : 'invoices' }}</small>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
 
         <section class="panel stack">
           <h2>Parts to order{{ low.value() ? ': ' + low.value()!.totalElements : '' }}</h2>
@@ -170,8 +173,10 @@ export class DashboardPage {
   protected readonly shown = 5;
   protected today = new Date();
   protected readonly data = loader(() => this.workshop.dashboard());
-  /** Apart from the rest: the page stays useful when Inventory does not answer. */
+  /** Apart from the rest: the page stays useful when Inventory or Billing does not answer. */
   protected readonly low = loader(() => this.inventory.parts('', true));
+  private readonly billingApi = inject(BillingApi);
+  protected readonly billing = loader(() => this.billingApi.summary());
 
   protected readonly stages = computed(() => {
     const open = this.data.value()?.openOrders ?? {};
@@ -185,7 +190,7 @@ export class DashboardPage {
   });
   protected readonly inShop = computed(() => this.stages().reduce((sum, s) => sum + s.count, 0));
   protected readonly months = computed(() =>
-    withShare(this.data.value()?.months ?? [], (month) => month.total),
+    withShare(this.billing.value()?.months ?? [], (month) => month.total),
   );
 
   constructor() {
@@ -197,6 +202,7 @@ export class DashboardPage {
     this.today = new Date();
     this.data.reload();
     this.low.reload();
+    this.billing.reload();
   }
 }
 

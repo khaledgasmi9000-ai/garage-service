@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, input } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { OrderAction, WorkshopApi } from '../core/api';
+import { BillingApi, OrderAction, WorkshopApi } from '../core/api';
 import { Auth } from '../core/auth';
 import { OrderDetail, OrderStatus } from '../core/models';
 import { Actions, loader, refreshEvery } from '../core/ui';
@@ -89,6 +89,12 @@ export class OrderPage implements OnInit {
   protected readonly label = statusLabel;
   protected readonly data = loader(() => this.api.order(Number(this.id())));
 
+  /** From another service, a moment after the end of the repair: the page works without it. */
+  private readonly billing = inject(BillingApi);
+  protected readonly invoice = loader(() => this.billing.ofRepair(Number(this.id())));
+  protected readonly hasInvoice = (order: OrderDetail) =>
+    order.status === 'COMPLETED' || order.status === 'DELIVERED';
+
   private readonly isMine = computed(
     () =>
       this.auth.user()?.role === 'MECHANIC' &&
@@ -155,7 +161,7 @@ export class OrderPage implements OnInit {
       case 'IN_PROGRESS':
         return mine
           ? {
-              text: 'Finishing creates the invoice and tells the client.',
+              text: 'Finishing starts the invoice and tells the client.',
               action: {
                 label: 'Finish the repair',
                 run: 'complete',
@@ -176,6 +182,15 @@ export class OrderPage implements OnInit {
   });
 
   constructor() {
+    // Each time the repair is read again, until its invoice exists.
+    effect(() => {
+      const order = this.data.value();
+      if (order && this.hasInvoice(order)) {
+        untracked(() => {
+          if (this.invoice.value()?.state !== 'ISSUED') this.invoice.reload();
+        });
+      }
+    });
     refreshEvery(4000, () => {
       // Never refresh under someone who is writing a quote.
       if (!this.editing() && !this.actions.busy()) this.data.reload();

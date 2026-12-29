@@ -11,7 +11,7 @@ import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 
-/** Line of a quote or of an invoice. Amounts are before tax. */
+/** Line of a quote. Amounts are before tax. */
 @Embeddable
 public record PriceLine(@Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR) Type type, Long partId,
 		String description, BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineTotal) {

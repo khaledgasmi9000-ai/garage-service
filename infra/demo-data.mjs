@@ -158,18 +158,33 @@ await book(['Omar Riahi', '+216 58 555 109', '199 TU 2764', 'Fiat', 'Panda'], 'T
 // The past: the whole story of each order moves together.
 const moveBack = (order, hours) => `
   UPDATE repair_order o JOIN appointment a ON a.id = o.appointment_id
-    LEFT JOIN quote q ON q.id = o.quote_id LEFT JOIN invoice i ON i.repair_order_id = o.id
+    LEFT JOIN quote q ON q.id = o.quote_id
   SET o.created_at = o.created_at - INTERVAL ${hours} HOUR, o.updated_at = o.updated_at - INTERVAL ${hours} HOUR,
     o.closed_at = o.closed_at - INTERVAL ${hours} HOUR, a.created_at = a.created_at - INTERVAL ${hours} HOUR,
     a.preferred_at = a.preferred_at - INTERVAL ${hours} HOUR, a.scheduled_at = a.scheduled_at - INTERVAL ${hours} HOUR,
-    q.sent_at = q.sent_at - INTERVAL ${hours} HOUR, q.decided_at = q.decided_at - INTERVAL ${hours} HOUR,
-    i.issued_at = i.issued_at - INTERVAL ${hours} HOUR
+    q.sent_at = q.sent_at - INTERVAL ${hours} HOUR, q.decided_at = q.decided_at - INTERVAL ${hours} HOUR
   WHERE o.id = ${order};
   UPDATE order_status_history SET changed_at = changed_at - INTERVAL ${hours} HOUR WHERE repair_order_id = ${order};`;
-execFileSync('docker', ['compose', 'exec', '-T', 'mysql', 'sh', '-c',
-  'MYSQL_PWD=$WORKSHOP_DB_PASSWORD mysql -h127.0.0.1 -uworkshop workshop_db'], {
+const moveInvoiceBack = (order, hours) => `
+  UPDATE billed_repair r JOIN invoice i ON i.id = r.invoice_id
+  SET r.completed_at = r.completed_at - INTERVAL ${hours} HOUR, i.issued_at = i.issued_at - INTERVAL ${hours} HOUR
+  WHERE r.repair_order_id = ${order};`;
+const past = [[oil, 144], [brakes, 48], [belt, 30], [yearly, 26], [battery, 22], [pads, 4]];
+/** Uses the account of the service, whose password is known in the container. */
+const sql = (service, change) => execFileSync('docker', ['compose', 'exec', '-T', 'mysql', 'sh', '-c',
+  `MYSQL_PWD=$${service.toUpperCase()}_DB_PASSWORD mysql -h127.0.0.1 -u${service} ${service}_db`], {
   cwd: fileURLToPath(new URL('..', import.meta.url)), stdio: ['pipe', 'ignore', 'inherit'],
-  input: [[oil, 144], [brakes, 48], [belt, 30], [yearly, 26], [battery, 22], [pads, 4]].map(([o, h]) => moveBack(o, h)).join('\n'),
+  input: past.map(([order, hours]) => change(order, hours)).join('\n'),
 });
+// The invoices arrive in Billing a moment after the end of the repairs.
+for (const [order] of past) {
+  if (['COMPLETED', 'DELIVERED'].includes((await ok(leila, 'GET', `/api/workshop/repair-orders/${order}`)).status)) {
+    await until((i) => i.state === 'ISSUED', () => ok(leila, 'GET', `/api/billing/repairs/${order}`));
+  }
+}
+sql('workshop', moveBack);
+sql('billing', moveInvoiceBack);
 
 console.log('Demo data added: 10 parts, 5 services, 7 repairs and 5 visits.');
+
+await import('./demo-companies.mjs');

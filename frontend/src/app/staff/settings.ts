@@ -11,7 +11,7 @@ import { Actions } from '../core/ui';
       <div class="page-head"><h1>Settings</h1></div>
       <form class="panel stack" [formGroup]="form" (ngSubmit)="save()">
         <h2>The shop</h2>
-        <p class="muted">Shown to clients and printed on invoices.</p>
+        <p class="muted">Shown to clients and printed on the invoices.</p>
         <mat-form-field>
           <mat-label>Name</mat-label>
           <input matInput formControlName="shopName" />

@@ -41,6 +41,10 @@ public class Vehicle {
 		return id;
 	}
 
+	public Customer customer() {
+		return customer;
+	}
+
 	public String plateNumber() {
 		return plateNumber;
 	}

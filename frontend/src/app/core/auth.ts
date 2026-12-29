@@ -12,14 +12,17 @@ import {
 import Keycloak from 'keycloak-js';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 import { config } from './config';
-import { Role, StaffMember } from './models';
+import { CompanyUser, Role, StaffMember } from './models';
 
-const STAFF_API = [`${config.gateway}/api/workshop/`, `${config.gateway}/api/inventory/`];
-const isStaffApi = (url: string) => STAFF_API.some((address) => url.startsWith(address));
+/** Addresses that need a token. */
+const PRIVATE_API = ['workshop', 'inventory', 'billing', 'business'].map(
+  (area) => `${config.gateway}/api/${area}/`,
+);
+const isPrivateApi = (url: string) => PRIVATE_API.some((address) => url.startsWith(address));
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Staff sign-in, on the page of Keycloak. The tokens stay in memory: after a reload of the page,
+ * Sign-in of the staff and of the companies, on the page of Keycloak. The tokens stay in memory: after a reload of the page,
  * Keycloak recognises its own session and sends the user straight back.
  */
 @Injectable({ providedIn: 'root' })
@@ -29,6 +32,8 @@ export class Auth {
   private readonly http = inject(HttpClient);
 
   readonly user = signal<StaffMember | null>(null);
+  /** Set instead of user for an employee of a client company. */
+  readonly companyUser = signal<CompanyUser | null>(null);
   readonly isManager = computed(() => this.hasRole('MANAGER'));
 
   /** ADMIN includes MANAGER, as in the Keycloak realm. */
@@ -39,7 +44,7 @@ export class Auth {
 
   /** Leaves for the sign-in page when needed. Returns false when the user cannot be identified. */
   async enter(path: string): Promise<boolean> {
-    if (this.user()) return true;
+    if (this.user() || this.companyUser()) return true;
     if (!this.keycloak.authenticated) {
       // The sign-in has just failed: going back at once could turn in circles.
       if (this.events().type === KeycloakEventType.AuthError) return false;
@@ -47,6 +52,12 @@ export class Auth {
       return false;
     }
     try {
+      if (this.keycloak.hasRealmRole('BUSINESS')) {
+        this.companyUser.set(
+          await firstValueFrom(this.http.get<CompanyUser>(`${config.gateway}/api/business/me`)),
+        );
+        return true;
+      }
       // This call also makes the user known to Workshop: a mechanic can then receive repairs.
       this.user.set(
         await firstValueFrom(this.http.get<StaffMember>(`${config.gateway}/api/workshop/me`)),
@@ -75,7 +86,7 @@ export const keycloakProviders = [
   {
     // The token is renewed when needed, and never sent to the public area or to another site.
     provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
-    useValue: STAFF_API.map((address) =>
+    useValue: PRIVATE_API.map((address) =>
       createInterceptorCondition<IncludeBearerTokenCondition>({
         urlPattern: new RegExp(`^${escaped(address)}`),
       }),
@@ -85,7 +96,7 @@ export const keycloakProviders = [
 
 /** The session has ended: back to the sign-in page, then to the same screen. */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!isStaffApi(request.url)) return next(request);
+  if (!isPrivateApi(request.url)) return next(request);
   const keycloak = inject(Keycloak);
   return next(request).pipe(
     catchError((error: unknown) => {
@@ -97,13 +108,20 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
-export const staffGuard: CanActivateFn = async (_route, state) => {
-  const router = inject(Router);
-  return (
-    (await inject(Auth).enter(state.url)) ||
-    router.createUrlTree(['/sign-in-error'], { queryParams: { returnUrl: state.url } })
-  );
-};
+/** Opens an area to its users, and sends the others to their own. */
+const areaGuard =
+  (area: 'staff' | 'business'): CanActivateFn =>
+  async (_route, state) => {
+    const router = inject(Router);
+    const auth = inject(Auth);
+    if (!(await auth.enter(state.url))) {
+      return router.createUrlTree(['/sign-in-error'], { queryParams: { returnUrl: state.url } });
+    }
+    const own = auth.companyUser() ? 'business' : 'staff';
+    return own === area || router.createUrlTree(['/' + own]);
+  };
+export const staffGuard = areaGuard('staff');
+export const businessGuard = areaGuard('business');
 
 /** Sends each role to its first screen. */
 export const startGuard: CanActivateFn = () =>

@@ -14,11 +14,19 @@ import { PublicApi } from '../core/api';
       <p>
         <strong>{{ shop().name }}</strong><br />{{ shop().address }}
       </p>
-      <a routerLink="/staff">Staff sign-in</a>
+      <nav aria-label="Sign-in">
+        <a routerLink="/business">Company sign-in</a>
+        <a routerLink="/staff">Staff sign-in</a>
+      </nav>
     </footer>
   `,
   styles: `
     header,
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 24px;
+    }
     footer {
       display: flex;
       flex-wrap: wrap;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Daily copy of the four databases, in one compressed file.
+# Daily copy of the five databases, in one compressed file.
 #   backup.sh              runs for ever: one backup a day, at BACKUP_TIME
 #   backup.sh now          makes one at once
 #   backup.sh restore X    puts the databases back as they were in file X (see scripts/restore-backup.bat)
@@ -13,6 +13,9 @@ KEEP=${BACKUP_KEEP:-14}
 LOCK=/tmp/backup.lock
 DATABASES="workshop_db inventory_db notification_db keycloak_db"
 export MYSQL_PWD=${MYSQL_ROOT_PASSWORD:?}
+
+# billing_db does not exist yet on an installation older than Billing (see infra/move-invoices.mjs).
+has_billing() { [[ -n $(mysql -hmysql -uroot -N -e "SHOW DATABASES LIKE 'billing\_db'") ]]; }
 
 log() { echo "$(date '+%F %T') $*"; }
 
@@ -34,10 +37,13 @@ missing() {
   [[ -z $last || $last < $(due) ]]
 }
 
-# One connection and one transaction: the four databases are copied as they were at the same moment,
+# One connection and one transaction: the databases are copied as they were at the same moment,
 # without blocking the users.
 dump() {
-  mysqldump -hmysql -uroot --databases $DATABASES --add-drop-database --single-transaction \
+  local names=$DATABASES
+  mysqladmin -hmysql -uroot ping >/dev/null || return 1
+  has_billing && names+=" billing_db"
+  mysqldump -hmysql -uroot --databases $names --add-drop-database --single-transaction \
     --routines --events --triggers --no-tablespaces --set-gtid-purged=OFF
 }
 
@@ -75,6 +81,12 @@ restore() {
   log "Restoring $1"
   if gzip -dc "$file" | mysql -hmysql -uroot; then
     log "Restored: $1"
+    # The invoices of an older backup are in workshop_db: those of today must not stay beside them.
+    if [[ $(gzip -dc "$file" | grep -c '^USE `billing_db`') == 0 ]]; then
+      mysql -hmysql -uroot -e "DROP DATABASE IF EXISTS billing_db" || return 1
+      log "This backup is older than Billing: its invoices must be moved with infra/move-invoices.mjs"
+      return 3
+    fi
   else
     log "RESTORE FAILED. The databases may be incomplete: restore the backup made just before."
     return 1

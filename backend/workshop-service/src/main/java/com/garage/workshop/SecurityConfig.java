@@ -32,6 +32,7 @@ class SecurityConfig {
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers("/actuator/health", "/api/docs/workshop", "/api/public/**").permitAll()
 				.requestMatchers("/api/workshop/**").hasAnyRole("MECHANIC", "MANAGER")
+				.requestMatchers("/api/business/**").hasRole("BUSINESS")
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(server -> server
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(tokenConverter())))

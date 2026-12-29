@@ -7,8 +7,8 @@ import { Auth } from '../core/auth';
     <main class="panel stack">
       <h1>We could not sign you in</h1>
       <p>
-        The server may be starting, or your account may not have a role yet. Try again in a moment,
-        or ask your administrator.
+        The server may be starting, or your account may not have a role or a company yet. Try again
+        in a moment, or ask your administrator.
       </p>
       <div class="actions">
         <button class="btn main" type="button" (click)="retry()">Try again</button>
@@ -35,7 +35,7 @@ export class SignInError {
 
   protected retry() {
     const target = this.returnUrl();
-    // Only addresses of the staff area are followed. The page is loaded again from the start.
-    location.assign(target?.startsWith('/staff') ? target : '/staff');
+    // Only addresses of the two private areas are followed. The page is loaded again from the start.
+    location.assign(target && /^\/(staff|business)(\/|\?|$)/.test(target) ? target : '/staff');
   }
 }

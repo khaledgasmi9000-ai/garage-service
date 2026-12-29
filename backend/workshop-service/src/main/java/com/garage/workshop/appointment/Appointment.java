@@ -30,13 +30,14 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Version;
 
-/** A visit. Holds what the client typed: customer and vehicle records only exist from check-in. */
+/** A visit. Holds what the client typed: customer and vehicle records are only linked at check-in,
+ * except the customer of a company that is signed in. */
 @Entity
 public class Appointment {
 
 	public enum Source {
 
-		ONLINE, WALK_IN
+		ONLINE, WALK_IN, BUSINESS
 
 	}
 
@@ -86,6 +87,14 @@ public class Appointment {
 		visit.source = Source.ONLINE;
 		visit.status = AppointmentStatus.REQUESTED;
 		visit.preferredAt = request.preferredAt();
+		return visit;
+	}
+
+	/** Booked by a company from its portal: the customer is known, and stays the same at check-in. */
+	static Appointment business(Customer company, BookingRequest request, List<BookedService> services, Instant now) {
+		var visit = online(request, services, now);
+		visit.source = Source.BUSINESS;
+		visit.customer = company;
 		return visit;
 	}
 

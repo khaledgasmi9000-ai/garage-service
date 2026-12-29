@@ -9,10 +9,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
 	@Query("""
 			select c from Customer c
-			where locate(:text, lower(concat(c.fullName, ' ', c.email, ' ', c.phone))) > 0
+			where locate(:text, lower(concat(c.fullName, ' ', c.email, ' ', c.phone, ' ',
+			                             coalesce(c.companyName, ''), ' ', coalesce(c.taxNumber, '')))) > 0
 			   or exists (select v from Vehicle v
 			              where v.customer = c and locate(:text, lower(v.plateNumber)) > 0)
-			order by c.fullName, c.id""")
+			order by coalesce(c.companyName, c.fullName), c.id""")
 	Page<Customer> search(String text, Pageable page);
 
 }

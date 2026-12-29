@@ -14,8 +14,6 @@ import com.garage.workshop.appointment.AppointmentRepository;
 import com.garage.workshop.appointment.AppointmentStatus;
 import com.garage.workshop.appointment.BookingType;
 import com.garage.workshop.common.Problem;
-import com.garage.workshop.invoice.Invoice;
-import com.garage.workshop.invoice.InvoiceService;
 import com.garage.workshop.order.OrderStatus;
 import com.garage.workshop.order.Quote;
 import com.garage.workshop.order.QuoteView;
@@ -27,28 +25,26 @@ import com.garage.workshop.settings.SettingsService;
 /** What a client sees through their private link, and their answer to the quote. */
 @Service
 @Transactional(readOnly = true)
-class TrackingService {
+public class TrackingService {
 
 	private static final Duration LINK_LIFETIME = Duration.ofDays(30);
 
-	record Tracking(BookingType type, String title, String plateNumber, String vehicle, Instant preferredAt,
+	public record Tracking(BookingType type, String title, String plateNumber, String vehicle, Instant preferredAt,
 			Instant scheduledAt, AppointmentStatus appointmentStatus, String orderNumber, OrderStatus orderStatus,
-			String diagnosis, QuoteView quote, BigDecimal invoiceTotal) {
+			String diagnosis, QuoteView quote, BigDecimal totalToPay) {
 	}
 
 	private final AppointmentRepository appointments;
 	private final RepairOrderRepository orders;
 	private final RepairOrderService repairs;
-	private final InvoiceService invoices;
 	private final SettingsService settings;
 	private final Clock clock;
 
 	TrackingService(AppointmentRepository appointments, RepairOrderRepository orders, RepairOrderService repairs,
-			InvoiceService invoices, SettingsService settings, Clock clock) {
+			SettingsService settings, Clock clock) {
 		this.appointments = appointments;
 		this.orders = orders;
 		this.repairs = repairs;
-		this.invoices = invoices;
 		this.settings = settings;
 		this.clock = clock;
 	}
@@ -62,7 +58,7 @@ class TrackingService {
 	Tracking approve(String token, int revision) {
 		var visit = visit(token);
 		var order = order(visit);
-		repairs.approve(order, revision);
+		repairs.approve(order, revision, visit.contactName());
 		return view(visit, order);
 	}
 
@@ -70,8 +66,13 @@ class TrackingService {
 	Tracking refuse(String token, int revision, String reason) {
 		var visit = visit(token);
 		var order = order(visit);
-		repairs.refuse(order, revision, reason);
+		repairs.refuse(order, revision, reason, visit.contactName());
 		return view(visit, order);
+	}
+
+	/** The same page, for a company that is signed in. */
+	public Tracking view(RepairOrder order) {
+		return view(order.appointment(), order);
 	}
 
 	private Appointment visit(String token) {
@@ -97,7 +98,13 @@ class TrackingService {
 				visit.preferredAt(), visit.scheduledAt(), visit.status(), order == null ? null : order.number(),
 				order == null ? null : order.status(), order == null || quote == null ? "" : order.diagnosis(),
 				QuoteView.of(quote),
-				order == null ? null : invoices.forOrder(order.id()).map(Invoice::total).orElse(null));
+				totalToPay(order));
+	}
+
+	/** Null until the repair is finished. */
+	private static BigDecimal totalToPay(RepairOrder order) {
+		return order != null && (order.status() == OrderStatus.COMPLETED || order.status() == OrderStatus.DELIVERED)
+				? order.quote().total() : null;
 	}
 
 	/** A quote that is still being written is not shown. */

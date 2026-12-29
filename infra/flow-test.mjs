@@ -32,10 +32,12 @@ const stock = async (id) => {
 
 async function repair(order) {
   await ok(sami, 'POST', `${order}/start`);
-  const { invoiceId } = await ok(sami, 'POST', `${order}/complete`);
+  const { id } = await ok(sami, 'POST', `${order}/complete`);
   await ok(leila, 'POST', `${order}/deliver`);
-  const invoice = await ok(leila, 'GET', `/api/workshop/invoices/${invoiceId}`);
-  return `${invoice.total} for ${invoice.lines.length} lines`;
+  // Billing makes the invoice a moment later.
+  const { invoiceId } = await until((i) => i.state === 'ISSUED', () => ok(sami, 'GET', `/api/billing/repairs/${id}`));
+  const invoice = await ok(leila, 'GET', `/api/billing/invoices/${invoiceId}`);
+  return `${invoice.total} for ${invoice.details[0].lines.length} lines`;
 }
 
 async function createPart(name, unitPrice, quantity) {
@@ -93,8 +95,8 @@ await check('a cancelled repair gives its parts back', '1 on hand, 0 reserved', 
   await ok(leila, 'POST', `${order}/cancel`);
   return until((s) => s.endsWith(' 0 reserved'), () => stock(belt));
 });
-await check('the client gets the price and the invoice number', true, async () =>
-  /Invoice INV-\d+-\d+: 281\.435 TND/.test(await email(client, 'Your car is ready')));
+await check('the client gets the price', true, async () =>
+  /Total: 281\.435 TND, tax included/.test(await email(client, 'Your car is ready')));
 
 for (const { id, ...service } of services) {
   await ok(leila, 'PUT', `/api/workshop/services/${id}`, { ...service, active: false });

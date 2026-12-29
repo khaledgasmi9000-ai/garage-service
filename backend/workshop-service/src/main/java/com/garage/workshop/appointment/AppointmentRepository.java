@@ -1,6 +1,7 @@
 package com.garage.workshop.appointment;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -18,6 +19,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 			         case when a.status in (REQUESTED, CONFIRMED) then coalesce(a.scheduledAt, a.preferredAt) end,
 			         coalesce(a.scheduledAt, a.preferredAt) desc, a.id""")
 	Page<Appointment> list(Instant from, Instant to, Pageable page);
+
+	@Query("""
+			select a from Appointment a
+			where a.customer.id = :customerId and a.status in (REQUESTED, CONFIRMED)
+			order by coalesce(a.scheduledAt, a.preferredAt), a.id""")
+	List<Appointment> toCome(long customerId);
 
 	long countByStatus(AppointmentStatus status);
 

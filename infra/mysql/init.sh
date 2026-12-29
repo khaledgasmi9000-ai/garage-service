@@ -13,5 +13,6 @@ SQL
 
 create workshop "$WORKSHOP_DB_PASSWORD"
 create inventory "$INVENTORY_DB_PASSWORD"
+create billing "$BILLING_DB_PASSWORD"
 create notification "$NOTIFICATION_DB_PASSWORD"
 create keycloak "$KEYCLOAK_DB_PASSWORD"

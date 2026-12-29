@@ -12,7 +12,7 @@ public record OrderSummary(long id, String number, BookingType type, OrderStatus
 		var visit = o.appointment();
 		var mechanic = o.mechanic();
 		return new OrderSummary(o.id(), o.number(), visit.type(), o.status(), visit.title(),
-				visit.customer().fullName(), visit.vehicle().plateNumber(), visit.vehicle().label(),
+				visit.customer().name(), visit.vehicle().plateNumber(), visit.vehicle().label(),
 				mechanic == null ? null : mechanic.username(), mechanic == null ? null : mechanic.fullName(),
 				o.updatedAt());
 	}

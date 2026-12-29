@@ -72,10 +72,34 @@
             <dt>Mechanic</dt>
             <dd>{{ o.mechanicName ?? 'Not assigned' }}</dd>
           </dl>
-          <div class="row">
-            @if (o.invoiceId !== null) {
-              <a class="btn" [routerLink]="['/staff/invoices', o.invoiceId]">Open the invoice</a>
+          @if (hasInvoice(o)) {
+            @if (invoice.value(); as i) {
+              @if (i.invoiceId) {
+                <div>
+                  <a class="btn" [routerLink]="['/staff/invoices', i.invoiceId]"
+                    >Open the invoice</a
+                  >
+                </div>
+              } @else {
+                <p class="muted">
+                  @switch (i.state) {
+                    @case ('PREPARING') {
+                      The invoice is being prepared.
+                    }
+                    @case ('MONTHLY') {
+                      This repair will be on the monthly invoice.
+                    }
+                    @default {
+                      On the monthly invoice {{ i.number }}.
+                    }
+                  }
+                </p>
+              }
+            } @else if (invoice.error()) {
+              <p class="error" role="alert">The invoice cannot be shown: {{ invoice.error() }}</p>
             }
+          }
+          <div class="row">
             @if (o.mechanicId && canAssign()) {
               <button class="btn" type="button" (click)="assign(o)">Change mechanic</button>
             }

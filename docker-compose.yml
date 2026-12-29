@@ -20,6 +20,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?copy .env.example to .env}
       WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:?older installation, run node infra/move-invoices.mjs}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
     ports: ["127.0.0.1:3306:3306"]
@@ -128,6 +129,16 @@ services:
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
 
+  billing-service:
+    <<: *java-service
+    build: backend/billing-service
+    environment:
+      <<: *token-check
+      DB_HOST: mysql
+      RABBITMQ_HOST: rabbitmq
+      BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:?}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+
   notification-service:
     <<: *java-service
     build: backend/notification-service
@@ -148,11 +159,13 @@ services:
       <<: *token-check
       WORKSHOP_URL: http://workshop-service:8081
       INVENTORY_URL: http://inventory-service:8082
+      BILLING_URL: http://billing-service:8084
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       keycloak: { condition: service_healthy }
       workshop-service: { condition: service_healthy }
       inventory-service: { condition: service_healthy }
+      billing-service: { condition: service_healthy }
 
   frontend:
     build: frontend

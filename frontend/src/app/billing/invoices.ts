@@ -2,7 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { WorkshopApi } from '../core/api';
+import { BillingApi } from '../core/api';
+import { Auth } from '../core/auth';
 import { InvoiceSummary } from '../core/models';
 import { Actions, dayEnd, dayStart, saveFile, tableSearch } from '../core/ui';
 import { MoneyPipe } from '../shared/money';
@@ -20,7 +21,9 @@ import { SearchBar } from '../shared/search-bar';
         <app-search-bar [search]="search">
           <div class="filters">
             <mat-form-field>
-              <mat-label>Search by invoice number, client or number plate</mat-label>
+              <mat-label
+                >Search by invoice, repair{{ company ? '' : ', client' }} or number plate</mat-label
+              >
               <input
                 matInput
                 type="search"
@@ -59,7 +62,9 @@ import { SearchBar } from '../shared/search-bar';
               <tr>
                 <th scope="col">Number</th>
                 <th scope="col">Date</th>
-                <th scope="col">Client</th>
+                @if (!company) {
+                  <th scope="col">Client</th>
+                }
                 <th scope="col">Car</th>
                 <th scope="col" class="num">Total</th>
                 <th scope="col"><span class="hidden-field">Actions</span></th>
@@ -72,8 +77,17 @@ import { SearchBar } from '../shared/search-bar';
                     <a [routerLink]="[i.id]">{{ i.number }}</a>
                   </td>
                   <td>{{ i.issuedAt | date: 'd MMM y' }}</td>
-                  <td>{{ i.customerName }}</td>
-                  <td><app-plate [number]="i.plateNumber" /></td>
+                  @if (!company) {
+                    <td>{{ i.customerName }}</td>
+                  }
+                  <td>
+                    @if (i.plateNumber) {
+                      <app-plate [number]="i.plateNumber" />
+                    } @else {
+                      {{ i.month + '-01' | date: 'MMMM y' }}
+                      <small>{{ i.repairs }} {{ i.repairs === 1 ? 'repair' : 'repairs' }}</small>
+                    }
+                  </td>
                   <td class="num">{{ i.total | money }}</td>
                   <td class="actions">
                     <app-row-actions [actions]="actionsFor(i)" [of]="i.number" />
@@ -81,8 +95,8 @@ import { SearchBar } from '../shared/search-bar';
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    {{ search.rows() ? 'No invoice matches. Finishing a repair creates one.' : '' }}
+                  <td [attr.colspan]="company ? 5 : 6" class="empty">
+                    {{ search.rows() ? 'No invoice matches.' : '' }}
                   </td>
                 </tr>
               }
@@ -102,9 +116,10 @@ import { SearchBar } from '../shared/search-bar';
   `,
 })
 export class Invoices {
-  private readonly api = inject(WorkshopApi);
+  private readonly api = inject(BillingApi);
   private readonly router = inject(Router);
   private readonly actions = inject(Actions);
+  protected readonly company = !!inject(Auth).companyUser();
   protected readonly search = tableSearch(
     () => ({ text: '', from: '', to: '' }),
     ({ text, from, to }, page) => this.api.invoices(text, dayStart(from), dayEnd(to), page),
@@ -115,7 +130,11 @@ export class Invoices {
       {
         label: 'View invoice',
         icon: 'view',
-        run: () => this.router.navigate(['/staff/invoices', invoice.id]),
+        run: () =>
+          this.router.navigate([
+            this.company ? '/business/invoices' : '/staff/invoices',
+            invoice.id,
+          ]),
       },
       {
         label: 'Download PDF',

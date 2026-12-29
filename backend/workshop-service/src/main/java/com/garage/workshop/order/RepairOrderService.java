@@ -2,6 +2,7 @@ package com.garage.workshop.order;
 
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +19,6 @@ import com.garage.workshop.common.Paging;
 import com.garage.workshop.common.Problem;
 import com.garage.workshop.common.Search;
 import com.garage.workshop.events.Events;
-import com.garage.workshop.invoice.InvoiceService;
 import com.garage.workshop.offering.OfferingService;
 import com.garage.workshop.settings.SettingsService;
 import com.garage.workshop.staff.CurrentUser;
@@ -34,7 +34,6 @@ public class RepairOrderService {
 	private static final String SYSTEM = "System";
 
 	private final RepairOrderRepository orders;
-	private final InvoiceService invoices;
 	private final OfferingService offerings;
 	private final StaffService staff;
 	private final SettingsService settings;
@@ -43,11 +42,10 @@ public class RepairOrderService {
 	private final Events events;
 	private final Clock clock;
 
-	RepairOrderService(RepairOrderRepository orders, InvoiceService invoices, OfferingService offerings,
+	RepairOrderService(RepairOrderRepository orders, OfferingService offerings,
 			StaffService staff, SettingsService settings, PartCatalog catalog, DocumentNumbers numbers, Events events,
 			Clock clock) {
 		this.orders = orders;
-		this.invoices = invoices;
 		this.offerings = offerings;
 		this.staff = staff;
 		this.settings = settings;
@@ -70,7 +68,7 @@ public class RepairOrderService {
 	}
 
 	private OrderDetail detail(RepairOrder order) {
-		return OrderDetail.of(order, invoices.idForOrder(order.id()));
+		return OrderDetail.of(order);
 	}
 
 	/** A mechanic can only reach the orders assigned to them. */
@@ -205,15 +203,32 @@ public class RepairOrderService {
 		return detail(order);
 	}
 
-	/** The invoice is created in the same transaction. */
+	/** Billing makes the invoice when it receives the event, which therefore holds all that an invoice shows. */
 	@Transactional
 	OrderDetail complete(long id, CurrentUser user) {
 		var order = assignedOrder(id, user);
 		order.moveTo(OrderStatus.COMPLETED, user.fullName(), clock.instant());
-		var invoice = invoices.issue(order);
-		events.publishForClient("repair.completed", order.appointment(), Map.of("repairOrderId", order.id(),
-				"orderNumber", order.number(), "invoiceNumber", invoice.number(), "total", invoice.total()));
+		events.publishForClient("repair.completed", order.appointment(), completed(order));
 		return detail(order);
+	}
+
+	private Map<String, Object> completed(RepairOrder order) {
+		var customer = order.appointment().customer();
+		var payer = new LinkedHashMap<String, Object>();
+		payer.put("id", customer.id());
+		payer.put("name", customer.name());
+		payer.put("email", customer.email());
+		payer.put("phone", customer.phone());
+		payer.put("taxNumber", customer.taxNumber());
+		payer.put("address", customer.address());
+
+		var quote = order.quote();
+		return Map.ofEntries(Map.entry("repairOrderId", order.id()), Map.entry("orderNumber", order.number()),
+				Map.entry("mechanicId", order.mechanic().keycloakId()),
+				Map.entry("vehicle", order.appointment().vehicle().label()), Map.entry("customer", payer),
+				Map.entry("lines", quote.lines()), Map.entry("subtotal", quote.subtotal()),
+				Map.entry("taxRate", quote.taxRate()), Map.entry("taxAmount", quote.taxAmount()),
+				Map.entry("total", quote.total()), Map.entry("completedAt", clock.instant().toString()));
 	}
 
 	@Transactional
@@ -234,23 +249,24 @@ public class RepairOrderService {
 
 	// ---- Answer of the client
 
+	/** @param by who answered, for the history and the email to the shop */
 	@Transactional
-	public void approve(RepairOrder order, int revision) {
+	public void approve(RepairOrder order, int revision, String by) {
 		decide(order, revision);
 		var parts = new TreeMap<Long, Integer>();
 		order.quote().lines().stream()
 			.filter(line -> line.partId() != null)
 			.forEach(line -> parts.merge(line.partId(), line.quantity().intValueExact(), Integer::sum));
-		order.moveTo(afterApproval(parts), order.appointment().contactName(), clock.instant());
-		events.publish("quote.approved", answer(order, ""));
+		order.moveTo(afterApproval(parts), by, clock.instant());
+		events.publish("quote.approved", answer(order, by, ""));
 		requestParts(order, parts);
 	}
 
 	@Transactional
-	public void refuse(RepairOrder order, int revision, String reason) {
+	public void refuse(RepairOrder order, int revision, String reason, String by) {
 		decide(order, revision);
-		order.moveTo(OrderStatus.REFUSED, order.appointment().contactName(), clock.instant());
-		events.publish("quote.refused", answer(order, reason == null ? "" : reason.trim()));
+		order.moveTo(OrderStatus.REFUSED, by, clock.instant());
+		events.publish("quote.refused", answer(order, by, reason == null ? "" : reason.trim()));
 	}
 
 	private void decide(RepairOrder order, int revision) {
@@ -263,9 +279,9 @@ public class RepairOrderService {
 		order.quote().decide(clock.instant());
 	}
 
-	private static Map<String, Object> answer(RepairOrder order, String reason) {
-		return Map.of("repairOrderId", order.id(), "orderNumber", order.number(), "contactName",
-				order.appointment().contactName(), "reason", reason);
+	private static Map<String, Object> answer(RepairOrder order, String by, String reason) {
+		return Map.of("repairOrderId", order.id(), "orderNumber", order.number(), "contactName", by,
+				"reason", reason);
 	}
 
 	// ---- Parts

@@ -142,7 +142,16 @@ export class Appointments {
       }),
       '',
       ({ customers, mechanics }) => {
-        const known = customers.content;
+        // The company booked from its portal: there is nothing to choose.
+        const fixed = a.source === 'BUSINESS';
+        const known = fixed ? [] : customers.content.filter((c) => c.id !== a.company?.id);
+        const choices = [
+          ...(a.company && !fixed ? [{ value: a.company.id, label: a.company.name }] : []),
+          ...known.map((c) => ({
+            value: c.id,
+            label: `${c.company?.name ?? c.fullName}, ${c.phone}`,
+          })),
+        ];
         const fields: Field[] = [
           { key: 'mileage', label: 'Mileage (km)', type: 'number', min: 0, optional: true },
           {
@@ -157,23 +166,23 @@ export class Appointments {
             ],
           },
         ];
-        if (known.length) {
+        if (choices.length) {
           fields.unshift({
             key: 'customerId',
             label: 'Customer record',
             type: 'select',
             optional: true,
-            value: known[0].id,
-            hint: 'Found with the same email address',
-            options: [
-              ...known.map((c) => ({ value: c.id, label: `${c.fullName}, ${c.phone}` })),
-              { value: null, label: 'Create a new customer' },
-            ],
+            value: choices[0].value,
+            hint: a.company
+              ? `This car belongs to ${a.company.name}. Another choice takes it away from them`
+              : 'Found with the same email address',
+            options: [...choices, { value: null, label: 'Create a new customer' }],
           });
         }
         this.forms.open(
           {
             title: `Check in ${a.plateNumber}`,
+            text: fixed ? `Booked by ${a.company?.name}.` : undefined,
             fields,
             submit: 'Check in',
             done: 'Repair order opened.',

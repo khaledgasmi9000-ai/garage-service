@@ -93,7 +93,7 @@ class RepairOrderController {
 		return orders.start(id, CurrentUser.of(token));
 	}
 
-	@Operation(summary = "Finish the repair and create the invoice",
+	@Operation(summary = "Finish the repair. Billing then makes the invoice",
 			description = "A mechanic must be the one assigned to the repair.")
 	@PostMapping("/{id}/complete")
 	@PreAuthorize("hasRole('MECHANIC')")

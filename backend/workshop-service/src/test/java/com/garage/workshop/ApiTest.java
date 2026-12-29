@@ -45,7 +45,13 @@ abstract class ApiTest {
 	@Autowired
 	FakeInventory inventory;
 
-	record User(String username, String fullName, String... roles) {
+	/** @param company number of the company in the token, as text: Keycloak holds what the administrator typed */
+	record User(String username, String fullName, String company, List<String> roles) {
+
+		User(String username, String fullName, String... roles) {
+			this(username, fullName, null, List.of(roles));
+		}
+
 	}
 
 	record Answer(int status, JsonNode body) {
@@ -93,13 +99,19 @@ abstract class ApiTest {
 
 	/** A token like the ones Keycloak issues, read with the real converter. */
 	private static RequestPostProcessor token(User user) {
-		Jwt token = Jwt.withTokenValue("test").header("alg", "none")
+		var token = Jwt.withTokenValue("test").header("alg", "none")
 			.subject("id-of-" + user.username())
 			.claim("preferred_username", user.username())
 			.claim("name", user.fullName())
 			.claim("email", user.username() + "@garage.example")
-			.claim("realm_access", Map.of("roles", List.of(user.roles())))
-			.build();
+			.claim("realm_access", Map.of("roles", user.roles()));
+		if (user.company() != null) {
+			token.claim("customer_id", user.company());
+		}
+		return signed(token.build());
+	}
+
+	private static RequestPostProcessor signed(Jwt token) {
 		return jwt().jwt(token).authorities(SecurityConfig.tokenConverter().convert(token).getAuthorities());
 	}
 

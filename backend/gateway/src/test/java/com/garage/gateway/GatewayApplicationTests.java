@@ -46,6 +46,7 @@ class GatewayApplicationTests {
 		String url = "http://localhost:" + SERVICE.getAddress().getPort();
 		registry.add("WORKSHOP_URL", () -> url);
 		registry.add("INVENTORY_URL", () -> url);
+		registry.add("BILLING_URL", () -> url);
 	}
 
 	@AfterAll
@@ -64,9 +65,11 @@ class GatewayApplicationTests {
 	}
 
 	@Test
-	void staffRoutesNeedAToken() {
+	void privateRoutesNeedAToken() {
 		client.get().uri("/api/workshop/me").exchange().expectStatus().isUnauthorized();
 		client.get().uri("/api/inventory/parts").exchange().expectStatus().isUnauthorized();
+		client.get().uri("/api/business/me").exchange().expectStatus().isUnauthorized();
+		client.get().uri("/api/billing/business/invoices").exchange().expectStatus().isUnauthorized();
 	}
 
 	@Test
@@ -97,13 +100,14 @@ class GatewayApplicationTests {
 	}
 
 	@Test
-	void theApiPageIsPublicAndListsBothServices() {
+	void theApiPageIsPublicAndListsTheServices() {
 		client.get().uri("/api/docs").exchange().expectStatus().is3xxRedirection();
 		client.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk()
 			.expectBody(String.class)
-			.value(config -> assertThat(config).contains("/api/docs/workshop", "/api/docs/inventory"));
+			.value(config -> assertThat(config).contains("/api/docs/workshop", "/api/docs/inventory", "/api/docs/billing"));
 		client.get().uri("/api/docs/workshop").exchange().expectStatus().isOk();
 		client.get().uri("/api/docs/inventory").exchange().expectStatus().isOk();
+		client.get().uri("/api/docs/billing").exchange().expectStatus().isOk();
 	}
 
 }

@@ -1,0 +1,78 @@
+<section class="top stack">
+  <div class="row">
+    <app-plate [number]="t().plateNumber" />
+    <span class="muted">{{ t().vehicle }}</span>
+  </div>
+  <h1>{{ headline()?.[0] }}</h1>
+  <p class="lead">{{ headline()?.[1] }}</p>
+  @if (!stopped()) {
+    <app-progress [type]="t().type" [status]="t().orderStatus" />
+  }
+</section>
+
+<div class="page columns">
+  <div class="stack">
+    @if (t().quote; as quote) {
+      <section class="panel stack">
+        <h2>{{ t().type === 'FIXED_PRICE' ? 'Your fixed price' : 'Your quote' }}</h2>
+        @if (t().diagnosis) {
+          <p>{{ t().diagnosis }}</p>
+        }
+        <app-price-table [quote]="quote" />
+        @if (t().orderStatus === 'AWAITING_APPROVAL') {
+          <div class="answer">
+            <button
+              class="btn"
+              type="button"
+              [disabled]="busy()"
+              (click)="refused.emit(quote.revision)"
+            >
+              Refuse
+            </button>
+            <button
+              class="btn main"
+              type="button"
+              [disabled]="busy()"
+              (click)="approved.emit(quote.revision)"
+            >
+              Approve {{ quote.total | money }}
+            </button>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="panel stack">
+        <h2>What you told us</h2>
+        <p>{{ t().title }}</p>
+        <p class="muted">Your quote will appear here after the diagnosis.</p>
+      </section>
+    }
+  </div>
+
+  <aside class="panel stack">
+    <h2>Your visit</h2>
+    <dl class="facts">
+      <dt>{{ t().type === 'FIXED_PRICE' ? 'Service' : 'Problem' }}</dt>
+      <dd>{{ t().title }}</dd>
+      @if (t().scheduledAt) {
+        <dt>Date</dt>
+        <dd>{{ t().scheduledAt | date: 'EEE d MMM, HH:mm' }}</dd>
+      } @else {
+        <dt>You asked for</dt>
+        <dd>{{ t().preferredAt | date: 'EEE d MMM, HH:mm' }}</dd>
+      }
+      @if (t().orderNumber) {
+        <dt>Reference</dt>
+        <dd>{{ t().orderNumber }}</dd>
+      }
+      @if (t().totalToPay !== null) {
+        <dt>Total</dt>
+        <dd>{{ t().totalToPay | money }}</dd>
+      }
+    </dl>
+    <p>
+      {{ shop().address }}<br />
+      <a [href]="'tel:' + shop().phone">{{ shop().phone }}</a>
+    </p>
+  </aside>
+</div>

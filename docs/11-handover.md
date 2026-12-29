@@ -8,17 +8,17 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 |---|---|
 | Architecture documents | Approved on 2026-12-28 |
 | Frontend | Connected to the real API and to Keycloak. Design approved on 2026-12-28 |
-| Backend | Complete for version 1: Workshop, Inventory, Notification, gateway |
+| Backend | Complete: Workshop, Inventory, Billing, Notification, gateway |
 | Docker | Everything starts with one command, from empty volumes. Demo data comes from a script |
 | API description | At http://localhost:8080/api/docs, written from the code |
-| Added after version 1 | API page, dashboard, PDF invoice, low-stock email, daily backup |
-| Not built | Business client (B2B) accounts |
+| Added after version 1 | API page, dashboard, PDF invoice, low-stock email, daily backup, company accounts, Billing service, monthly invoice |
+| Not built | Payments, negotiated prices, a screen to manage the accounts, credit notes |
 
 ## Working agreements with the owner
 
 - The frontend design is final. Work happens on the `develop` branch.
-- One installation per shop, no payments, no client accounts in version 1.
-- Commits in this repository use the owner's personal email, already set locally. Nothing is pushed anywhere.
+- One installation per shop, no payments. Companies have accounts, individual clients do not.
+- Commits in this repository use the owner's personal email, already set locally. Commit and push only when the owner asks.
 - Update this file at the end of each part.
 
 ## Part 1: frontend core
@@ -374,6 +374,58 @@ The invoice was printed to PDF with Edge: one A4 page.
 - The code is in a public GitHub repository, branches `main` and `develop`. Before the first push, the whole history was searched for the generated passwords and for private keys: none.
 - [Filling in the `.env` file](13-environment-file.md) explains every value. A new setting must be added there and in `.env.example`.
 
+## Part 17: company accounts (2026-12-29)
+
+**Built:** the `business` package and `V3__companies.sql` in Workshop, the role and the `customer_id` attribute in the realm, `infra/keycloak-admin.mjs`, `infra/demo-companies.mjs`, and `frontend/src/app/business`. The design is in [Business clients and Billing](14-b2b-and-billing.md).
+
+**Decisions**
+
+- Booking is a modal, like on the client site, and not a page of its own.
+- The portal shows a repair with the same component as the private link (`shared/repair-view`). What a client must not see (mechanic, missing parts) is therefore left out in one place.
+- Only visits not started yet are listed as visits. Once checked in, they are repairs.
+- The realm file is only read on the first start. `keycloak-admin.mjs` brings an existing installation to the same state, and can run again without harm.
+
+**Checked:** a user trying to change their own `customer_id` gets an error, and their token keeps the right one. A company opening the documents of another gets 404, and staff addresses answer 403.
+
+## Part 18: Billing service (2026-12-29)
+
+**Built:** `backend/billing-service`, `infra/move-invoices.mjs` with its `.sql`, and `V4__billing.sql` in Workshop. The invoices, their PDF and their tests left Workshop.
+
+**Decisions**
+
+- Billing never calls Workshop. Events bring the lines, the client and the shop settings.
+- `shop.updated`, put first in the outbox by `V4__billing.sql`, holds back every other event until the queue of Billing exists. No invoice can be lost at the first start, and Workshop does not have to wait for Billing.
+- The email "Your car is ready" shows the total and no longer the invoice number, unknown at that moment.
+- The invoice screens are shared by the staff and the companies. Only the address called differs (`BillingApi`).
+- The old tables stay in `workshop_db`. Drop them in a later version.
+
+**Checked**
+
+- The six invoices of the platform were moved. The data, the amounts of the dashboard and the text of the PDF files are identical before and after.
+- A repair finished while Billing was stopped: the email left, and one invoice was made at the restart.
+- On a copy, a damaged move was refused and left nothing behind.
+
+## Part 19: monthly invoice (2026-12-29)
+
+**Built:** `BillingService.invoiceEndedMonths`, `MonthlyInvoices` (at the start, then every hour), the `invoice.issued` event and its email, "Invoicing" on the Customers page, `infra/demo-month-end.mjs`.
+
+**Decisions**
+
+- The mode is offered for companies only.
+- One invoice per company, month and tax rate. The amounts are the sums of the quotes, never calculated again.
+- A mechanic cannot open a monthly invoice: it also holds the repairs of others.
+- `demo-month-end` changes the dates of the waiting repairs of Medina Taxi, only to show the result without waiting for the 1st.
+
+**Checked:** on the running platform, two repairs moved to November, one of them at 23:59 on the 30th: one invoice, with the right sum, email and PDF. A third one, later, gave a second invoice. The tests cover midnight at the end of a month, a change of tax rate and a change of mode.
+
+**Checked for parts 17 to 19:** 97 backend tests (Workshop 52, Billing 16, Inventory 13, Notification 9, Gateway 7) and 10 frontend tests pass.
+
+**Not checked**
+
+- **Restoring a backup with the new `restore-backup`**, for a backup made before Billing or after it. Do test 37 of the [Test plan](12-test-plan.md) before relying on it.
+- `demo-data.mjs` from empty volumes, since Billing was added.
+- Other browsers than Edge.
+
 ## Differences from the approved documents
 
 Found while building, and already added to the documents:
@@ -386,4 +438,6 @@ Found while building, and already added to the documents:
 ## Next steps
 
 1. Rehearse the demo twice, as planned in [Work plan](09-work-plan.md). The [Test plan](12-test-plan.md) lists what to try.
-2. Before a real installation, follow the list at the end of [Security](06-security.md).
+2. Do the restore test (37 of the test plan), never done with the present version.
+3. Ask an accountant to confirm the monthly invoice before a real use.
+4. Before a real installation, follow the list at the end of [Security](06-security.md).

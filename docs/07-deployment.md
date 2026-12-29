@@ -34,6 +34,7 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 | `gateway` | Built here | http://localhost:8080, API page at http://localhost:8080/api/docs |
 | `workshop-service` | Built here | Internal only |
 | `inventory-service` | Built here | Internal only |
+| `billing-service` | Built here | Internal only |
 | `notification-service` | Built here | Internal only |
 | `keycloak` | `keycloak/keycloak:26.8.4` | http://localhost:8180 |
 | `rabbitmq` | `rabbitmq:4.3.9-management` | http://localhost:15672 (console) |
@@ -43,7 +44,7 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 
 - The project uses the default ports. Keycloak is the exception: its default, 8080, is taken by the gateway, so it uses 8180.
 - MySQL uses 3306, so the MySQL84 Windows service must stay stopped while the project runs.
-- One MySQL container holds four databases: `workshop_db`, `inventory_db`, `notification_db` and `keycloak_db`. Each has its own user.
+- One MySQL container holds five databases: `workshop_db`, `inventory_db`, `billing_db`, `notification_db` and `keycloak_db`. Each has its own user.
 
 ## Starting
 
@@ -55,8 +56,8 @@ node infra/demo-data.mjs    (optional)
 ```
 
 - [Filling in the `.env` file](13-environment-file.md) explains each value.
-- `smoke-test.mjs` checks the result: it signs in with the four demo accounts and calls the API through the gateway.
-- `demo-data.mjs` fills an empty installation with parts, services, visits and repairs in every status. It does nothing if parts already exist.
+- `smoke-test.mjs` checks the result: it signs in with the demo accounts and calls the API through the gateway.
+- `demo-data.mjs` fills an empty installation with parts, services, visits, repairs in every status and two companies. It does nothing if parts already exist.
 
 - Health checks make the services wait for MySQL, RabbitMQ and Keycloak.
 - **The first start takes a few minutes**: Keycloak creates its tables, which took about 2 minutes on the development machine.
@@ -76,6 +77,7 @@ The `scripts` folder holds one `.bat` file per command. Double-click it, or run 
 | `open-pages` | Opens the pages of the demo in the browser |
 | `token` | Copies a token to the clipboard, for the [API page](05-api.md#trying-the-api) |
 | `demo-rabbitmq-off`, `demo-rabbitmq-on` | The failure shown in the demo |
+| `demo-month-end` | Plays the end of a month for the company Medina Taxi. Its monthly invoice arrives about three minutes later |
 | `queues` | Messages waiting in RabbitMQ, dead letters included |
 | `check` | Sign-in, roles and refused tokens, on the running platform |
 | `reset-data` | **Erases all the data**, then loads the demo data. Asks first |
@@ -88,7 +90,7 @@ The `scripts` folder holds one `.bat` file per command. Double-click it, or run 
 
 ## Backups
 
-The `backup` container copies the four databases once a day into one compressed file, such as `backups/garage_2026-12-28_020000.sql.gz`. The accounts of the staff are inside, since Keycloak keeps them in MySQL.
+The `backup` container copies the five databases once a day into one compressed file, such as `backups/garage_2026-12-28_020000.sql.gz`. The accounts are inside, since Keycloak keeps them in MySQL.
 
 | In `.env` | Default | Meaning |
 |---|---|---|
@@ -104,6 +106,20 @@ The `backup` container copies the four databases once a day into one compressed 
 - **The files hold the personal data of the clients and are not encrypted.** Git ignores the default folder. Protect any other folder you choose.
 - Not in the backups: `.env` (keep a copy in a safe place), the messages waiting in RabbitMQ, and the test inbox. Before a restore, check with `queues` that nothing is waiting: such a message would be applied to the restored data.
 
+## Updating an installation made before Billing
+
+Invoices were part of Workshop until 2026-12-29. Such an installation needs one command, run once:
+
+```text
+node infra/move-invoices.mjs
+```
+
+It adds the missing password to `.env`, builds the new version, closes the website, makes a backup, copies the invoices with their numbers, compares both sides, then starts everything. It stops if a number or an amount differs. Running it again changes nothing. `docker compose` refuses to start the new version before that, because of the missing password.
+
+A backup made before the move holds the invoices in `workshop_db`. `restore-backup` recognises it and runs the move again.
+
+**If you ever delete the RabbitMQ volume alone**, start `billing-service` before `workshop-service`. Until its queue exists, a finished repair would never reach it.
+
 ## Daily development
 
 Rebuilding containers after every change is slow. Run only the infrastructure in Docker, and the part being changed directly on the machine:
@@ -113,7 +129,7 @@ docker compose up -d mysql rabbitmq keycloak mailpit
 docker compose stop frontend         (before ng serve, which uses the same port)
 ```
 
-They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory) and 8083 (Notification), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`).
+They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory), 8083 (Notification) and 8084 (Billing), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`).
 
 Only `gateway` and the infrastructure open a port, and only for this machine (`127.0.0.1`). The gateway container calls the service containers, so run the gateway on the machine too when a service runs there.
 

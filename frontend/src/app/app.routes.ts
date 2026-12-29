@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { roleGuard, staffGuard, startGuard } from './core/auth';
+import { businessGuard, roleGuard, staffGuard, startGuard } from './core/auth';
 
 const manager = [roleGuard('MANAGER')];
 
 export const routes: Routes = [
   {
     path: 'sign-in-error',
-    title: 'Staff sign-in',
+    title: 'Sign-in',
     loadComponent: () => import('./staff/sign-in-error').then((m) => m.SignInError),
   },
   {
@@ -63,18 +63,50 @@ export const routes: Routes = [
         path: 'invoices',
         title: 'Invoices',
         canActivate: manager,
-        loadComponent: () => import('./staff/invoices').then((m) => m.Invoices),
+        loadComponent: () => import('./billing/invoices').then((m) => m.Invoices),
       },
       {
         path: 'invoices/:id',
         title: 'Invoice',
-        loadComponent: () => import('./staff/invoice').then((m) => m.InvoicePage),
+        loadComponent: () => import('./billing/invoice').then((m) => m.InvoicePage),
       },
       {
         path: 'settings',
         title: 'Settings',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./staff/settings').then((m) => m.SettingsPage),
+      },
+    ],
+  },
+  {
+    path: 'business',
+    canActivate: [businessGuard],
+    loadComponent: () => import('./business/business-layout').then((m) => m.BusinessLayout),
+    children: [
+      {
+        path: '',
+        title: 'Overview',
+        loadComponent: () => import('./business/overview').then((m) => m.Overview),
+      },
+      {
+        path: 'repairs',
+        title: 'Repairs',
+        loadComponent: () => import('./business/repairs').then((m) => m.CompanyRepairs),
+      },
+      {
+        path: 'repairs/:id',
+        title: 'Repair',
+        loadComponent: () => import('./business/repair').then((m) => m.CompanyRepair),
+      },
+      {
+        path: 'invoices',
+        title: 'Invoices',
+        loadComponent: () => import('./billing/invoices').then((m) => m.Invoices),
+      },
+      {
+        path: 'invoices/:id',
+        title: 'Invoice',
+        loadComponent: () => import('./billing/invoice').then((m) => m.InvoicePage),
       },
     ],
   },

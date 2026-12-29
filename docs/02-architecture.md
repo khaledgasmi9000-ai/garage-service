@@ -9,23 +9,28 @@ flowchart TB
     KC["Keycloak"]
     WS["Workshop service"]
     INV["Inventory service"]
+    BIL["Billing service"]
     NOT["Notification service"]
     MQ{{"RabbitMQ"}}
     WDB[("workshop_db")]
     IDB[("inventory_db")]
     NDB[("notification_db")]
+    BDB[("billing_db")]
     Mail["SMTP server (Mailpit locally)"]
 
-    Browser -->|"staff login"| KC
+    Browser -->|"login of staff and companies"| KC
     Browser -->|"REST"| GW
     GW --> WS
     GW --> INV
+    GW --> BIL
     WS -->|"read part name and price"| INV
     WS <-->|"events"| MQ
     INV <-->|"events"| MQ
+    BIL <-->|"events"| MQ
     MQ --> NOT
     WS --> WDB
     INV --> IDB
+    BIL --> BDB
     NOT --> NDB
     NOT --> Mail
 ```
@@ -37,10 +42,11 @@ The gateway and all services that expose an API also read Keycloak's public keys
 | Component        | Responsible for                                                                                    | Not responsible for             |
 | ---------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **Gateway**      | Single entry point, routing, first token check, CORS                                               | Business rules                  |
-| **Workshop**     | Appointments, fixed-price services, customers, vehicles, repair orders, quotes, invoices, settings | Stock levels                    |
+| **Workshop**     | Appointments, fixed-price services, customers and companies, vehicles, repair orders, quotes, settings | Stock levels, invoices          |
 | **Inventory**    | Parts, prices, stock, reservations                                                                 | Knowing why a part is needed    |
+| **Billing**      | Invoices, their numbers and PDF, monthly invoices, amounts of the dashboard | Repairs in progress, payments   |
 | **Notification** | Turning events into emails, keeping a sending log                                                  | Deciding when something happens |
-| **Keycloak**     | Staff accounts, passwords, roles, tokens                                                           | Client data                     |
+| **Keycloak**     | Accounts of the staff and the companies, passwords, roles, tokens                                  | Client data                     |
 
 ## Communication rules
 
@@ -50,6 +56,8 @@ The gateway and all services that expose an API also read Keycloak's public keys
 4. **A service never reads another service's database.** Each one has its own MySQL user, limited to its own database.
 
 If Inventory is down, adding a part fails with a clear message. The rest of Workshop keeps working.
+
+If Billing is down, repairs can still be finished. Their invoices are made when it returns.
 
 ## Reliable messaging
 

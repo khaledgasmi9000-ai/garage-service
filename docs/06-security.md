@@ -1,10 +1,11 @@
 # 6. Security
 
-## Two kinds of access
+## Three kinds of access
 
 | Who | How | Access to |
 |---|---|---|
 | Staff | Keycloak login, JWT | What their role allows |
+| Company | Keycloak login, JWT with its customer number | Its own visits, repairs and invoices |
 | Client | Private link with a random token | One appointment and its repair |
 
 ## Staff login
@@ -39,7 +40,7 @@ sequenceDiagram
 |---|---|
 | Realm | `garage` |
 | Client | `garage-web`: public, authorization code flow with PKCE |
-| Realm roles | `MECHANIC`, `MANAGER`, `ADMIN` |
+| Realm roles | `MECHANIC`, `MANAGER`, `ADMIN`, `BUSINESS` |
 | Composite role | `ADMIN` includes `MANAGER` |
 | Self-registration | Disabled |
 | Access token lifetime | 5 minutes |
@@ -55,6 +56,21 @@ The browser reaches Keycloak at `http://localhost:8180`, but inside Docker, `loc
 
 - Keycloak always announces `http://localhost:8180` as the issuer.
 - Services expect that issuer, but download the public keys from `http://keycloak:8080`, the internal Docker address.
+
+## Company accounts
+
+- The role is `BUSINESS`, never combined with a staff role. Every staff address refuses it.
+- The attribute `customer_id` of the account says which company it belongs to. Keycloak copies it into the token. Only an administrator can change it: the user profile of the realm says so.
+- The company always comes from the token, never from the address or the body of a request. A document of another company answers 404, as if it did not exist.
+- A token without a valid company number is refused with 403, in Workshop and in Billing.
+- **A wrong number typed in Keycloak opens another company.** Check the company name at the top of the portal at the first sign-in.
+- A disabled account can still read for up to 5 minutes, the lifetime of a token.
+
+To give access to a company:
+
+1. As a manager, open Customers, then **Add a company**, or edit an existing client. Note the company number shown in its window.
+2. In the Keycloak console, realm `garage`, create a user with that number in **Company number**, and set a password.
+3. Give that user the role `BUSINESS`.
 
 ## Client tracking link
 

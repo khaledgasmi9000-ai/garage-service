@@ -14,10 +14,15 @@ import { config } from './config';
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('Staff sign-in', () => {
-  function setup(authenticated: boolean, lastEvent = KeycloakEventType.Ready) {
+  function setup(
+    authenticated: boolean,
+    lastEvent = KeycloakEventType.Ready,
+    roles: string[] = [],
+  ) {
     const keycloak = {
       authenticated,
       token: 'the-token',
+      hasRealmRole: (role: string) => roles.includes(role),
       updateToken: async () => true,
       login: vi.fn(async () => {}),
     };
@@ -38,15 +43,16 @@ describe('Staff sign-in', () => {
     };
   }
 
-  it('adds the token to staff requests only', async () => {
+  it('adds the token to the requests that need it only', async () => {
     const { http, server } = setup(true);
-    for (const path of ['/api/workshop/me', '/api/public/shop']) {
+    const areas = ['/api/workshop/me', '/api/business/me', '/api/billing/summary'];
+    for (const path of [...areas, '/api/public/shop']) {
       http.get(config.gateway + path).subscribe();
     }
     http.get(`https://other.example${config.gateway}/api/workshop/me`).subscribe();
     await settle();
     const header = (url: string) => server.expectOne(url).request.headers.get('Authorization');
-    expect(header(`${config.gateway}/api/workshop/me`)).toBe('Bearer the-token');
+    for (const path of areas) expect(header(config.gateway + path)).toBe('Bearer the-token');
     expect(header(`${config.gateway}/api/public/shop`)).toBeNull();
     expect(header(`https://other.example${config.gateway}/api/workshop/me`)).toBeNull();
   });
@@ -73,5 +79,17 @@ describe('Staff sign-in', () => {
     expect(await entered).toBe(true);
     expect(auth.isManager()).toBe(true);
     expect(auth.hasRole('MECHANIC')).toBe(false);
+  });
+
+  it('asks for the company of a company account, not for a staff member', async () => {
+    const { auth, server } = setup(true, KeycloakEventType.Ready, ['BUSINESS']);
+    const entered = auth.enter('/business');
+    await settle();
+    server
+      .expectOne(`${config.gateway}/api/business/me`)
+      .flush({ fullName: 'Ines Mejri', companyName: 'Carthage Livraison', phone: '' });
+    expect(await entered).toBe(true);
+    expect(auth.companyUser()?.companyName).toBe('Carthage Livraison');
+    expect(auth.user()).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param website hidden field that only bots fill in
  */
-record BookingRequest(@NotNull(message = REQUIRED) BookingType type,
+public record BookingRequest(@NotNull(message = REQUIRED) BookingType type,
 		@Size(max = 20, message = "Choose 20 services at most.") List<@NotNull(message = REQUIRED) Long> serviceIds,
 		@Size(max = 1000, message = "The description of the problem is too long.") String problem,
 		@NotBlank(message = REQUIRED) @Size(max = 120, message = "The name is too long.") String contactName,

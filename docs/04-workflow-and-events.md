@@ -51,7 +51,7 @@ A fixed-price order skips the diagnosis and approval steps, because the client a
 - The assigned mechanic writes and sends the quote. A manager can do it too, for example if the mechanic is absent.
 - A diagnosis quote can only be edited in `DIAGNOSED`, and needs at least one line to be sent.
 - The client approves a precise quote **revision**. If it was changed in the meantime, the client must reload the page.
-- Completing the repair creates the invoice from the quote, in the same transaction.
+- Completing the repair publishes `repair.completed`. Billing then makes the invoice from the quote, a moment later, or keeps the repair for the [monthly invoice](14-b2b-and-billing.md#monthly-invoice) of a company.
 - `DELIVERED` only records that the car was collected. Payment is not tracked.
 
 ## Main path: diagnosis
@@ -65,6 +65,7 @@ sequenceDiagram
     participant W as Workshop
     participant Q as RabbitMQ
     participant I as Inventory
+    participant B as Billing
     participant N as Notification
 
     C->>W: Booking form
@@ -88,9 +89,9 @@ sequenceDiagram
     end
     Q->>W: Status READY_FOR_REPAIR
     S->>W: Start, then finish the repair
-    W->>W: Create invoice
     W->>Q: repair.completed
     Q->>I: Consume reserved parts
+    Q->>B: Create the invoice
     Q->>N: Email: car is ready
 ```
 
@@ -114,12 +115,18 @@ All events go through one topic exchange, `garage.events`. The event name is the
 | `repair.completed` | Workshop | Consumes the reservation | | Emails the client that the car is ready |
 | `order.cancelled` | Workshop | Releases the reservation | | Emails the client |
 | `stock.low` | Inventory | | | Emails the shop the parts to order |
+| `client.updated` | Workshop | | | |
+| `shop.updated` | Workshop | | | |
+| `invoice.issued` | Billing | | | Emails a company its monthly invoice |
+
+Billing receives three of them: `repair.completed` (makes the invoice), `client.updated` (details of a company) and `shop.updated` (settings of the shop).
 
 | Queue | Receives |
 |---|---|
 | `inventory.events` | `parts.requested`, `repair.completed`, `order.cancelled` |
 | `workshop.events` | `parts.reserved`, `parts.unavailable` |
-| `notification.events` | Every event except `parts.requested` and `parts.reserved` |
+| `billing.events` | `repair.completed`, `client.updated`, `shop.updated` |
+| `notification.events` | Every event except `parts.requested`, `parts.reserved`, `client.updated` and `shop.updated` |
 
 Each queue has its own dead-letter queue, named with a `.dlq` suffix, and one consumer, which keeps events in order.
 
@@ -153,5 +160,6 @@ Events carry what the receivers need, so Notification never has to call another 
 | The same event arrives twice | The second one is ignored, thanks to `eventId` |
 | `parts.reserved` arrives after a cancellation | Workshop ignores it. Inventory releases the parts when it handles `order.cancelled` |
 | No parts are needed | `parts.requested` is not sent and Workshop goes straight to `READY_FOR_REPAIR` |
+| Billing is stopped when a repair is finished | The event waits in `billing.events`. The invoice is made when Billing returns |
 | RabbitMQ is down | Events wait in the outbox and are sent when it returns |
 | The client clicks "approve" twice | The second request gets a 409 response and the page shows the current status |

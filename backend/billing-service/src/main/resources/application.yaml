@@ -1,0 +1,63 @@
+server:
+  port: 8084
+  shutdown: graceful
+
+spring:
+  application:
+    name: billing-service
+  config:
+    # On a developer machine, reads the passwords from the .env file at the root of the project.
+    import: optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/billing_db
+    username: billing
+    password: ${BILLING_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the tables.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 50
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: garage
+    password: ${RABBITMQ_PASSWORD:}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        # One event at a time, in order. Three attempts, then the dead-letter queue.
+        prefetch: 1
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER:http://localhost:8180/realms/garage}
+          jwk-set-uri: ${JWT_KEYS:http://localhost:8180/realms/garage/protocol/openid-connect/certs}
+          audiences: garage-api
+
+springdoc:
+  api-docs:
+    # Public, behind the gateway. Turn it off in a real installation.
+    enabled: ${API_DOCS:true}
+    path: /api/docs/billing
+  default-produces-media-type: application/json
+  # Shows page and size as two parameters.
+  default-flat-param-object: true
+  # The errors are described in ApiDocs.
+  override-with-generic-response: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

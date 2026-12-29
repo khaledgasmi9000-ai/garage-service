@@ -9,9 +9,22 @@ import { Status } from '../shared/status';
 @Component({
   imports: [DatePipe, RouterLink, MatDialogModule, Plate, Status],
   template: `
-    <h2 mat-dialog-title>{{ c.fullName }}</h2>
+    <h2 mat-dialog-title>{{ c.company?.name ?? c.fullName }}</h2>
     <mat-dialog-content class="stack">
       <dl class="facts">
+        @if (c.company) {
+          <dt>Company number</dt>
+          <dd>
+            <strong>{{ c.id }}</strong>
+            <span class="muted">&ngsp;for its accounts in Keycloak</span>
+          </dd>
+          <dt>Tax number</dt>
+          <dd>{{ c.company.taxNumber }}</dd>
+          <dt>Address</dt>
+          <dd>{{ c.company.address }}</dd>
+          <dt>Contact</dt>
+          <dd>{{ c.fullName }}</dd>
+        }
         <dt>Phone</dt>
         <dd>
           <a [href]="'tel:' + c.phone">{{ c.phone }}</a>

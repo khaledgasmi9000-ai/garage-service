@@ -1,16 +1,23 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { Auth } from './auth';
 import { config } from './config';
 import {
   Appointment,
+  BillingMode,
   BookingRequest,
+  CompanyBooking,
+  CompanyOrder,
+  CompanyVehicle,
+  CompanyVisit,
   Customer,
   CustomerDetail,
   CustomerInput,
   Dashboard,
   Invoice,
   InvoiceSummary,
+  MonthTotal,
   OrderDetail,
   OrderStatus,
   OrderSummary,
@@ -19,6 +26,7 @@ import {
   PartInput,
   PublicService,
   QuoteDraft,
+  RepairInvoice,
   ServiceOffering,
   Settings,
   Shop,
@@ -145,21 +153,11 @@ export class WorkshopApi {
   customer(id: number) {
     return this.http.get<CustomerDetail>(`${this.url}/customers/${id}`);
   }
+  addCompany(customer: CustomerInput) {
+    return this.http.post<CustomerDetail>(`${this.url}/customers`, customer);
+  }
   changeCustomer(id: number, customer: CustomerInput) {
     return this.http.put<CustomerDetail>(`${this.url}/customers/${id}`, customer);
-  }
-
-  /** Dates are ISO texts. An empty one means no limit. */
-  invoices(search: string, from: string, to: string, page = 0) {
-    return this.http.get<Page<InvoiceSummary>>(`${this.url}/invoices`, {
-      params: { search, page, size: PAGE_SIZE, ...(from && { from }), ...(to && { to }) },
-    });
-  }
-  invoice(id: number) {
-    return this.http.get<Invoice>(`${this.url}/invoices/${id}`);
-  }
-  invoicePdf(id: number) {
-    return this.http.get(`${this.url}/invoices/${id}/pdf`, { responseType: 'blob' });
   }
 
   settings() {
@@ -167,6 +165,78 @@ export class WorkshopApi {
   }
   saveSettings(settings: Settings) {
     return this.http.put<Settings>(`${this.url}/settings`, settings);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class BillingApi {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(Auth);
+  private readonly url = `${GATEWAY}/api/billing`;
+
+  /** A company has its own addresses, which only give its own invoices. */
+  private invoicesUrl() {
+    return `${this.url}${this.auth.companyUser() ? '/business' : ''}/invoices`;
+  }
+  /** Dates are ISO texts. An empty one means no limit. */
+  invoices(search: string, from: string, to: string, page = 0) {
+    return this.http.get<Page<InvoiceSummary>>(this.invoicesUrl(), {
+      params: { search, page, size: PAGE_SIZE, ...(from && { from }), ...(to && { to }) },
+    });
+  }
+  invoice(id: number) {
+    return this.http.get<Invoice>(`${this.invoicesUrl()}/${id}`);
+  }
+  invoicePdf(id: number) {
+    return this.http.get(`${this.invoicesUrl()}/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  ofRepair(orderId: number) {
+    return this.http.get<RepairInvoice>(`${this.url}/repairs/${orderId}`);
+  }
+  /** The last six months, oldest first. */
+  summary() {
+    return this.http.get<{ months: MonthTotal[] }>(`${this.url}/summary`);
+  }
+  client(customerId: number) {
+    return this.http.get<{ mode: BillingMode }>(`${this.url}/clients/${customerId}`);
+  }
+  changeClient(customerId: number, mode: BillingMode) {
+    return this.http.put<{ mode: BillingMode }>(`${this.url}/clients/${customerId}`, { mode });
+  }
+}
+
+/** For the company of the signed-in user: the server reads it in the token. */
+@Injectable({ providedIn: 'root' })
+export class BusinessApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${GATEWAY}/api/business`;
+
+  vehicles() {
+    return this.http.get<CompanyVehicle[]>(`${this.url}/vehicles`);
+  }
+  visits() {
+    return this.http.get<CompanyVisit[]>(`${this.url}/appointments`);
+  }
+  book(booking: CompanyBooking) {
+    return this.http.post<void>(`${this.url}/appointments`, booking);
+  }
+  orders(search: string, statuses: OrderStatus[], page = 0) {
+    return this.http.get<Page<CompanyOrder>>(`${this.url}/repair-orders`, {
+      params: { search, status: statuses.join(','), page, size: PAGE_SIZE },
+    });
+  }
+  order(id: number) {
+    return this.http.get<Tracking>(`${this.url}/repair-orders/${id}`);
+  }
+  approve(id: number, revision: number) {
+    return this.http.post<Tracking>(`${this.url}/repair-orders/${id}/quote/approve`, { revision });
+  }
+  refuse(id: number, revision: number, reason: string) {
+    return this.http.post<Tracking>(`${this.url}/repair-orders/${id}/quote/refuse`, {
+      revision,
+      reason,
+    });
   }
 }
 

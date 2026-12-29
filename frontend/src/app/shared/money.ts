@@ -22,14 +22,14 @@ export class MoneyPipe implements PipeTransform {
   }
 }
 
-type Priced = Pick<Quote, 'lines' | 'subtotal' | 'taxRate' | 'taxAmount' | 'total'>;
+/** Without lines, only the totals are shown. */
+type Priced = Pick<Quote, 'subtotal' | 'taxRate' | 'taxAmount' | 'total'> &
+  Partial<Pick<Quote, 'lines'>>;
 
-/** Lines and totals, shared by quotes and invoices. */
 @Component({
-  selector: 'app-price-table',
+  selector: 'app-line-table',
   imports: [MoneyPipe],
   template: `
-    @let q = quote();
     <div class="table-wrap">
       <table>
         <thead>
@@ -41,7 +41,7 @@ type Priced = Pick<Quote, 'lines' | 'subtotal' | 'taxRate' | 'taxAmount' | 'tota
           </tr>
         </thead>
         <tbody>
-          @for (line of q.lines; track $index) {
+          @for (line of lines(); track $index) {
             <tr>
               <td>{{ line.description }}</td>
               <td class="num">{{ line.quantity }}{{ line.type === 'LABOR' ? ' h' : '' }}</td>
@@ -52,6 +52,30 @@ type Priced = Pick<Quote, 'lines' | 'subtotal' | 'taxRate' | 'taxAmount' | 'tota
         </tbody>
       </table>
     </div>
+  `,
+  styles: `
+    /* On a phone, the quantity and the amount are enough. */
+    @media (max-width: 520px) {
+      th:nth-child(3),
+      td:nth-child(3) {
+        display: none;
+      }
+    }
+  `,
+})
+export class LineTable {
+  readonly lines = input.required<Quote['lines']>();
+}
+
+/** Lines and totals, shared by quotes and invoices. */
+@Component({
+  selector: 'app-price-table',
+  imports: [LineTable, MoneyPipe],
+  template: `
+    @let q = quote();
+    @if (q.lines) {
+      <app-line-table [lines]="q.lines" />
+    }
     <dl>
       <dt>Before tax</dt>
       <dd class="num">{{ q.subtotal | money }}</dd>
@@ -77,13 +101,6 @@ type Priced = Pick<Quote, 'lines' | 'subtotal' | 'taxRate' | 'taxAmount' | 'tota
     }
     .total {
       font: 700 1.4rem/1.4 var(--head);
-    }
-    /* On a phone, the quantity and the amount are enough. */
-    @media (max-width: 520px) {
-      th:nth-child(3),
-      td:nth-child(3) {
-        display: none;
-      }
     }
   `,
 })

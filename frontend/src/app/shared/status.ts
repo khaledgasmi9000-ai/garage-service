@@ -21,6 +21,16 @@ const STATUS: Record<OrderStatus | AppointmentStatus, [label: string, tone: Tone
   CANCELLED: ['Cancelled', 'plain'],
 };
 
+/** What a client company reads, where the words of the shop would not fit. */
+const COMPANY_LABEL: Partial<Record<OrderStatus | AppointmentStatus, string>> = {
+  REQUESTED: 'Waiting for the shop',
+  RECEIVED: 'Being diagnosed',
+  DIAGNOSED: 'Quote being prepared',
+  AWAITING_APPROVAL: 'To approve',
+  APPROVED: 'Approved',
+  WAITING_PARTS: 'Waiting for parts',
+};
+
 export const statusLabel = (status: OrderStatus | AppointmentStatus) => STATUS[status][0];
 
 /** The stages a manager thinks in, for the filter of the repairs and the dashboard. */
@@ -70,7 +80,10 @@ export const STAGES: { label: string; statuses: OrderStatus[] }[] = [
 })
 export class Status {
   readonly value = input.required<OrderStatus | AppointmentStatus>();
-  protected readonly label = computed(() => STATUS[this.value()][0]);
+  readonly forCompany = input(false);
+  protected readonly label = computed(
+    () => (this.forCompany() && COMPANY_LABEL[this.value()]) || STATUS[this.value()][0],
+  );
   protected readonly tone = computed(() => STATUS[this.value()][1]);
 }
 

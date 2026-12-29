@@ -50,10 +50,8 @@ If a mechanic finds another problem during a fixed-price service, it becomes a n
 1. Invoice as a PDF.
 2. Manager dashboard: visits, open repairs by stage, amounts invoiced, parts to order.
 3. Low-stock email.
-
-### If time remains
-
-1. Business client (B2B) accounts with visit and invoice history.
+4. Company (B2B) accounts: booking, quotes, repairs and invoices, see [Business clients and Billing](14-b2b-and-billing.md).
+5. Monthly invoice for the companies that want one.
 
 ### Not in version 1
 

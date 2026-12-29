@@ -31,17 +31,27 @@ import jakarta.validation.constraints.PositiveOrZero;
 
 @Service
 @Transactional(readOnly = true)
-class AppointmentService {
+public class AppointmentService {
+
+	/** Company that booked, or that owns a car with this plate. */
+	record CompanyView(long id, String name) {
+
+		static CompanyView of(Customer c) {
+			return c == null || !c.isCompany() ? null : new CompanyView(c.id(), c.name());
+		}
+
+	}
 
 	record AppointmentView(long id, BookingType type, Appointment.Source source, AppointmentStatus status,
 			List<BookedService> services, BigDecimal total, String problem, String contactName, String contactEmail,
 			String contactPhone, String plateNumber, String make, String model, Instant preferredAt,
-			Instant scheduledAt, Instant createdAt, Long repairOrderId) {
+			Instant scheduledAt, Instant createdAt, Long repairOrderId, CompanyView company) {
 
-		static AppointmentView of(Appointment a, Long repairOrderId) {
+		static AppointmentView of(Appointment a, Long repairOrderId, Customer owner) {
 			return new AppointmentView(a.id(), a.type(), a.source(), a.status(), List.copyOf(a.services()), a.total(),
 					a.problem(), a.contactName(), a.contactEmail(), a.contactPhone(), a.plateNumber(), a.make(),
-					a.model(), a.preferredAt(), a.scheduledAt(), a.createdAt(), repairOrderId);
+					a.model(), a.preferredAt(), a.scheduledAt(), a.createdAt(), repairOrderId,
+					CompanyView.of(a.customer() == null ? owner : a.customer()));
 		}
 
 	}
@@ -77,15 +87,34 @@ class AppointmentService {
 		var page = appointments.list(Search.from(from), Search.to(to), paging.request());
 		Map<Long, Long> orderIds = orders.findByAppointmentIn(page.getContent()).stream()
 			.collect(Collectors.toMap(order -> order.appointment().id(), RepairOrder::id));
-		return PageResult.of(page, a -> AppointmentView.of(a, orderIds.get(a.id())));
+		Map<String, Customer> owners = vehicles
+			.ofCompanies(page.getContent().stream().map(Appointment::plateNumber).collect(Collectors.toSet()))
+			.stream()
+			.collect(Collectors.toMap(Vehicle::plateNumber, Vehicle::customer));
+		return PageResult.of(page, a -> AppointmentView.of(a, orderIds.get(a.id()), owners.get(a.plateNumber())));
 	}
 
 	@Transactional
 	void book(BookingRequest request) {
+		checkDate(request);
+		announce(Appointment.online(request, services(request), clock.instant()));
+	}
+
+	/** The company was checked by the caller. */
+	@Transactional
+	public void bookForCompany(Customer company, BookingRequest request) {
+		checkDate(request);
+		announce(Appointment.business(company, request, services(request), clock.instant()));
+	}
+
+	private void checkDate(BookingRequest request) {
 		if (request.preferredAt() == null || !request.preferredAt().isAfter(clock.instant())) {
 			throw Problem.invalid("Choose a date in the future.");
 		}
-		var visit = appointments.save(Appointment.online(request, services(request), clock.instant()));
+	}
+
+	private void announce(Appointment booked) {
+		var visit = appointments.save(booked);
 		events.publishForClient("appointment.requested", visit,
 				visit.total() == null ? Map.of() : Map.of("total", visit.total()));
 	}
@@ -93,7 +122,7 @@ class AppointmentService {
 	@Transactional
 	AppointmentView walkIn(BookingRequest request) {
 		return AppointmentView.of(appointments.save(Appointment.walkIn(request, services(request), clock.instant())),
-				null);
+				null, null);
 	}
 
 	/** The browser only sends the ids: names and prices come from the database. */
@@ -118,7 +147,7 @@ class AppointmentService {
 		var visit = visit(id);
 		visit.confirm(time);
 		events.publishForClient("appointment.confirmed", visit, Map.of("scheduledAt", time));
-		return AppointmentView.of(visit, null);
+		return AppointmentView.of(visit, null, null);
 	}
 
 	@Transactional
@@ -126,7 +155,7 @@ class AppointmentService {
 		var visit = visit(id);
 		visit.reject();
 		events.publishForClient("appointment.rejected", visit, Map.of("reason", reason == null ? "" : reason.trim()));
-		return AppointmentView.of(visit, null);
+		return AppointmentView.of(visit, null, null);
 	}
 
 	@Transactional
@@ -134,21 +163,25 @@ class AppointmentService {
 		var visit = visit(id);
 		visit.cancel();
 		events.publishForClient("appointment.cancelled", visit, Map.of("scheduledAt", visit.scheduledAt()));
-		return AppointmentView.of(visit, null);
+		return AppointmentView.of(visit, null, null);
 	}
 
-	/** Creates or links the customer and the vehicle, then opens the repair order. */
+	/** Creates or links the customer, unless a company booked, and the vehicle. Then opens the repair order. */
 	@Transactional
 	OrderDetail checkIn(long id, CheckIn input, CurrentUser user) {
 		var visit = visit(id);
-		Customer customer = input.customerId() == null
-				? customers.save(new Customer(visit.contactName(), visit.contactEmail(), visit.contactPhone()))
-				: customers.findById(input.customerId()).orElseThrow(Problem::notFound);
+		Customer customer = visit.customer() != null ? visit.customer() : customer(visit, input.customerId());
 		Vehicle vehicle = vehicles.findByPlateNumber(visit.plateNumber())
 			.orElseGet(() -> new Vehicle(visit.plateNumber(), visit.make(), visit.model()));
 		vehicle.arrive(customer, input.mileage());
 		visit.checkIn(customer, vehicles.save(vehicle));
 		return repairs.open(visit, input.mechanicId(), user);
+	}
+
+	private Customer customer(Appointment visit, Long id) {
+		return id == null
+				? customers.save(new Customer(visit.contactName(), visit.contactEmail(), visit.contactPhone()))
+				: customers.findById(id).orElseThrow(Problem::notFound);
 	}
 
 	private Appointment visit(long id) {

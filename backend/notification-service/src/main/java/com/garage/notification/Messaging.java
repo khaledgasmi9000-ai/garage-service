@@ -22,7 +22,7 @@ class Messaging {
 	static final String QUEUE = "notification.events";
 
 	private static final List<String> EVENTS = List.of("appointment.*", "tracking.*", "quote.*", "parts.unavailable", "stock.low",
-			"repair.completed", "order.cancelled");
+			"repair.completed", "order.cancelled", "invoice.issued");
 
 	@Bean
 	Declarables topology() {

@@ -1,6 +1,6 @@
 # 12. Test plan
 
-Manual tests of version 1 in the browser, with the demo data. The automatic checks are in [Deployment](07-deployment.md#checks).
+Manual tests in the browser, with the demo data. The automatic checks are in [Deployment](07-deployment.md#checks).
 
 ## Features
 
@@ -13,18 +13,18 @@ Manual tests of version 1 in the browser, with the demo data. The automatic chec
 | Appointments | Confirm, reject, cancel, check in, add a walk-in | [Workflow](04-workflow-and-events.md) |
 | Repairs | Assign a mechanic, diagnose, quote, repair, hand over | [Workflow](04-workflow-and-events.md) |
 | Parts | Receive and correct stock, see its history, reserve automatically | [Data model](03-data-model.md) |
+| Companies | Sign in, book, answer quotes, follow repairs, find invoices | [Business clients](14-b2b-and-billing.md) |
+| Billing | One invoice per repair, or one a month for a company | [Billing](14-b2b-and-billing.md#billing) |
 | Services, customers, invoices, settings | Manage them, search, print an invoice or download its PDF | [Frontend](08-frontend.md) |
 | Emails | Client and shop are told about each step | [Event catalogue](04-workflow-and-events.md#event-catalogue) |
 | Roles | Mechanic, manager, admin | [API](05-api.md) |
 | API page | Read and try every endpoint | [Trying the API](05-api.md#trying-the-api) |
 
-Not built: B2B accounts.
-
 ## Before starting
 
 - Start from clean demo data, see [below](#starting-again-with-clean-data). The repair numbers in the tests are those of the demo data, and start with `RO-` and the current year.
 - Addresses and accounts are in the [README](../README.md).
-- Use a normal window for `leila` and a private window for the mechanics: one browser holds only one staff session.
+- Use a normal window for `leila` and a private window for the mechanics: one browser holds only one session. Same for `leila` and a company.
 - Keep the inbox open: http://localhost:8025
 - Do the tests in order. Some reuse the same repairs.
 
@@ -105,6 +105,32 @@ Not built: B2B accounts.
 | 36 | `scripts\backup-now.bat` | One more file in `backups` |
 | 37 | As `leila`, change the phone of a client. Then `scripts\restore-backup.bat`, with the file of test 36 | After about two minutes, the old phone is back |
 | 38 | `scripts\restore-backup.bat`, answer anything but RESTORE | "Nothing was changed" |
+
+## 9. Companies
+
+Repairs 0008 to 0010 are those of the demo data. Use the number shown on the screen if you did other tests before.
+
+| # | Who | Do | Expect |
+|---|---|---|---|
+| 39 | `ines` | Client site, **Company sign-in** at the bottom | Portal of Carthage Livraison, its name at the top |
+| 40 | `ines` | Open the quote to approve, press **Approve** | "Ready to start". As `leila`, the history of the repair shows Ines Mejri |
+| 41 | `ines` | **Book a visit**, choose the Kangoo, describe a problem | The visit is in "Next visits". `leila` sees it in Appointments, with the company |
+| 42 | `leila` | Confirm that visit, then check it in | The company is already chosen |
+| 43 | `youssef` | Copy the address of a repair of `ines`, open it as `youssef` | Not found |
+| 44 | `ines` | Open http://localhost:4200/staff | Sent back to the portal |
+| 45 | `leila` | Customers: **Add a company** | It is in the list, with its company number |
+
+## 10. Billing
+
+| # | Who | Do | Expect |
+|---|---|---|---|
+| 46 | Terminal | `scripts\stop-service.bat billing-service` | |
+| 47 | `sami` | Finish a repair | It works. The page says that the invoice cannot be shown |
+| 48 | Terminal | `scripts\start-service.bat billing-service` | The invoice appears by itself, only once |
+| 49 | `leila` | Customers: Medina Taxi, gear, **Invoicing** | "One per month" |
+| 50 | `leila` | Open the finished repair of Medina Taxi | "This repair will be on the monthly invoice" |
+| 51 | Terminal | `scripts\demo-month-end.bat`, then wait three minutes | Email "Your invoice for" the month before |
+| 52 | `youssef` | Invoices: open it, **Download PDF** | One invoice for the month, with the repairs listed one by one |
 
 ## Starting again with clean data
 

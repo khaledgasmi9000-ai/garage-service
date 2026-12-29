@@ -53,8 +53,9 @@ class EmailWriter {
 					true);
 			case "quote.sent" -> toClient(e, "Your quote is ready",
 					"Total: %s, tax included. The repair starts after your approval.".formatted(total(e)), true);
-			case "repair.completed" -> toClient(e, "Your car is ready", "You can collect %s. Invoice %s: %s."
-				.formatted(text(e, "plateNumber"), text(e, "invoiceNumber"), total(e)), true);
+			case "repair.completed" -> toClient(e, "Your car is ready", "You can collect %s. Total: %s, tax included."
+				.formatted(text(e, "plateNumber"), total(e)), true);
+			case "invoice.issued" -> monthlyInvoice(e);
 			case "order.cancelled" -> toClient(e, "Your repair was cancelled",
 					"The repair of %s was cancelled. Call us if you have any questions.".formatted(text(e, "plateNumber")),
 					true);
@@ -80,6 +81,17 @@ class EmailWriter {
 				withLink ? "Follow your car: " + webUrl + "/track/" + text(e, "trackingToken") + "\n\n" : "",
 				text(shop, "name"), phone.isEmpty() ? "" : "\n" + phone);
 		return new Email(text(e, "contactEmail"), subject, body);
+	}
+
+	private Email monthlyInvoice(JsonNode e) {
+		int repairs = e.get("repairs").asInt();
+		String phone = text(e.get("shop"), "phone");
+		String body = "Hello %s,\n\nInvoice %s of %s: %s for %s, %s, tax included.\n\nOpen the invoice: %s\n\n%s%s\n".formatted(
+				text(e, "contactName"), text(e, "invoiceNumber"), text(e, "companyName"), text(e, "month"),
+				repairs == 1 ? "1 repair" : repairs + " repairs", total(e),
+				webUrl + "/business/invoices/" + e.get("invoiceId").asLong(), text(e.get("shop"), "name"),
+				phone.isEmpty() ? "" : "\n" + phone);
+		return new Email(text(e, "contactEmail"), "Your invoice for " + text(e, "month"), body);
 	}
 
 	private Email toShop(JsonNode e, String subject, String message) {

@@ -19,6 +19,10 @@ public class Customer {
 	private String fullName;
 	private String email;
 	private String phone;
+	/** Null for an individual. For a company, the fields above are those of its contact. */
+	private String companyName;
+	private String taxNumber;
+	private String address;
 
 	@OneToMany(mappedBy = "customer")
 	@OrderBy("id")
@@ -37,6 +41,30 @@ public class Customer {
 		this.fullName = fullName;
 		this.email = email;
 		this.phone = phone;
+	}
+
+	/** Every account of the company then sees the whole history of this customer. */
+	public void describeCompany(String companyName, String taxNumber, String address) {
+		this.companyName = companyName;
+		this.taxNumber = taxNumber;
+		this.address = address;
+	}
+
+	public boolean isCompany() {
+		return companyName != null;
+	}
+
+	/** For lists and invoices. */
+	public String name() {
+		return isCompany() ? companyName : fullName;
+	}
+
+	public String taxNumber() {
+		return taxNumber;
+	}
+
+	public String address() {
+		return address;
 	}
 
 	public Long id() {

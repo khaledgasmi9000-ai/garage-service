@@ -1,4 +1,4 @@
-package com.garage.workshop.invoice;
+package com.garage.billing.invoice;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Currency;
 import java.util.Locale;
@@ -23,9 +25,9 @@ import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-import com.garage.workshop.invoice.InvoiceService.InvoiceDetail;
-import com.garage.workshop.order.PriceLine;
-import com.garage.workshop.settings.ShopSettings;
+import com.garage.billing.invoice.InvoiceService.InvoiceDetail;
+import com.garage.billing.invoice.InvoiceService.InvoiceRepair;
+import com.garage.billing.shop.ShopDetails;
 
 /** Draws an invoice on A4 pages, with the same content as the screen. */
 @Component
@@ -34,10 +36,12 @@ class InvoicePdf {
 	private static final Color LINE = new Color(0xD9DAD6);
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
+	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
+
 	private final BaseFont regular = load("DejaVuSans.ttf");
 	private final BaseFont bold = load("DejaVuSans-Bold.ttf");
 
-	byte[] write(InvoiceDetail invoice, ShopSettings shop) {
+	byte[] write(InvoiceDetail invoice, ShopDetails shop) {
 		var summary = invoice.summary();
 		var money = money(shop.currency());
 		var out = new ByteArrayOutputStream();
@@ -47,7 +51,7 @@ class InvoicePdf {
 		document.open();
 
 		var head = table(1, 1);
-		head.addCell(text(shop.shopName(), font(bold, 15), Element.ALIGN_LEFT));
+		head.addCell(text(shop.name(), font(bold, 15), Element.ALIGN_LEFT));
 		head.addCell(text("Invoice", font(bold, 18), Element.ALIGN_RIGHT));
 		head.addCell(text(shop.address() + "\n" + shop.phone(), font(regular, 9), Element.ALIGN_LEFT));
 		head.addCell(text(summary.number() + "\n" + DATE.format(summary.issuedAt().atZone(shop.timeZone())),
@@ -57,10 +61,16 @@ class InvoicePdf {
 
 		var parties = table(1, 1);
 		parties.addCell(text(summary.customerName(), font(bold, 10), Element.ALIGN_LEFT));
-		parties.addCell(text(summary.plateNumber(), font(bold, 10), Element.ALIGN_LEFT));
-		parties.addCell(text(invoice.customerPhone() + "\n" + invoice.customerEmail(), font(regular, 9),
+		boolean monthly = summary.month() != null;
+		parties.addCell(text(monthly ? MONTH.format(YearMonth.parse(summary.month())) : summary.plateNumber(),
+				font(bold, 10), Element.ALIGN_LEFT));
+		String company = invoice.taxNumber() == null ? ""
+				: invoice.address() + "\nTax number: " + invoice.taxNumber() + "\n";
+		parties.addCell(text(company + invoice.customerPhone() + "\n" + invoice.customerEmail(), font(regular, 9),
 				Element.ALIGN_LEFT));
-		parties.addCell(text(invoice.vehicle() + "\n" + summary.orderNumber(), font(regular, 9), Element.ALIGN_LEFT));
+		var first = invoice.details().getFirst();
+		parties.addCell(text(monthly ? "Repairs: " + summary.repairs() : first.vehicle() + "\n" + first.orderNumber(),
+				font(regular, 9), Element.ALIGN_LEFT));
 		parties.setSpacingAfter(28);
 		document.add(parties);
 
@@ -69,13 +79,14 @@ class InvoicePdf {
 		for (String title : new String[] { "Description", "Quantity", "Unit price", "Amount" }) {
 			lines.addCell(underlined(text(title, font(bold, 9), side(title.equals("Description"))), Color.BLACK));
 		}
-		for (var line : invoice.lines()) {
-			String quantity = line.quantity().stripTrailingZeros().toPlainString()
-					+ (line.type() == PriceLine.Type.LABOR ? " h" : "");
-			lines.addCell(underlined(text(line.description(), font(regular, 9), Element.ALIGN_LEFT), LINE));
-			lines.addCell(underlined(text(quantity, font(regular, 9), Element.ALIGN_RIGHT), LINE));
-			lines.addCell(underlined(text(money.format(line.unitPrice()), font(regular, 9), Element.ALIGN_RIGHT), LINE));
-			lines.addCell(underlined(text(money.format(line.lineTotal()), font(regular, 9), Element.ALIGN_RIGHT), LINE));
+		for (var repair : invoice.details()) {
+			if (monthly) {
+				lines.addCell(repairTitle(repair, shop.timeZone()));
+				var subtotal = underlined(text(money.format(repair.subtotal()), font(bold, 9), Element.ALIGN_RIGHT), LINE);
+				subtotal.setPaddingTop(12);
+				lines.addCell(subtotal);
+			}
+			addLines(lines, repair, money);
 		}
 		lines.setSpacingAfter(16);
 		document.add(lines);
@@ -92,6 +103,25 @@ class InvoicePdf {
 
 		document.close();
 		return out.toByteArray();
+	}
+
+	private void addLines(PdfPTable lines, InvoiceRepair repair, NumberFormat money) {
+		for (var line : repair.lines()) {
+			String quantity = line.quantity().stripTrailingZeros().toPlainString()
+					+ (line.type() == PriceLine.Type.LABOR ? " h" : "");
+			lines.addCell(underlined(text(line.description(), font(regular, 9), Element.ALIGN_LEFT), LINE));
+			lines.addCell(underlined(text(quantity, font(regular, 9), Element.ALIGN_RIGHT), LINE));
+			lines.addCell(underlined(text(money.format(line.unitPrice()), font(regular, 9), Element.ALIGN_RIGHT), LINE));
+			lines.addCell(underlined(text(money.format(line.lineTotal()), font(regular, 9), Element.ALIGN_RIGHT), LINE));
+		}
+	}
+
+	private PdfPCell repairTitle(InvoiceRepair repair, ZoneId zone) {
+		var cell = underlined(text("%s, %s, %s, %s".formatted(repair.orderNumber(), repair.plateNumber(),
+				repair.vehicle(), DATE.format(repair.completedAt().atZone(zone))), font(bold, 9), Element.ALIGN_LEFT), LINE);
+		cell.setColspan(3);
+		cell.setPaddingTop(12);
+		return cell;
 	}
 
 	private static void total(PdfPTable table, String label, String amount, BaseFont font, int size) {

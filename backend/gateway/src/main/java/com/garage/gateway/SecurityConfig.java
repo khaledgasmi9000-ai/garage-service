@@ -28,7 +28,7 @@ class SecurityConfig {
 			.csrf(CsrfSpec::disable)
 			.cors(Customizer.withDefaults())
 			.authorizeExchange(exchange -> exchange
-				.pathMatchers("/api/workshop/**", "/api/inventory/**").authenticated()
+				.pathMatchers("/api/workshop/**", "/api/business/**", "/api/inventory/**", "/api/billing/**").authenticated()
 				// Public routes, and paths without a route, which answer 404.
 				.anyExchange().permitAll())
 			.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))

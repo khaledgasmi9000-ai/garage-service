@@ -86,12 +86,12 @@ class RecordsTests extends ApiTest {
 	}
 
 	@Test
-	void aNewEmailRenewsTheLinkButNotTheIssuedInvoice() {
+	void aNewEmailRenewsTheLink() {
 		String plate = "540 TU 77";
 		String order = checkIn(book(plate, "", service("Wash", "20")), SAMI);
 		String oldLink = link(plate);
 		post(SAMI, order + "/start").ok();
-		long invoice = post(SAMI, order + "/complete").ok().get("invoiceId").asLong();
+		post(SAMI, order + "/complete").ok();
 		long customer = get(LEILA, "/api/workshop/customers?search=" + "540 tu 77").ok().get("content").get(0).get("id").asLong();
 		String address = "/api/workshop/customers/" + customer;
 
@@ -104,10 +104,6 @@ class RecordsTests extends ApiTest {
 		get(CLIENT, oldLink).refused(404, "NOT_FOUND");
 		get(CLIENT, link(plate)).ok();
 		assertThat(events(plate)).endsWith("tracking.link-renewed");
-		assertThat(get(LEILA, "/api/workshop/invoices/" + invoice).ok().get("customerEmail").asString())
-			.isEqualTo("hela@mail.example");
-		assertThat(get(LEILA, "/api/workshop/invoices?search=54077").ok().get("totalElements").asInt()).isEqualTo(1);
-		assertThat(get(LEILA, "/api/workshop/invoices?search=54077&to=2020-01-01T00:00:00Z").ok().get("totalElements").asInt()).isZero();
 	}
 
 	@Test

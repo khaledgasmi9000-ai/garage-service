@@ -1,10 +1,15 @@
 package com.garage.workshop.settings;
 
+import java.util.Map;
+
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.garage.workshop.events.Events;
 
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -13,9 +18,11 @@ import jakarta.validation.Valid;
 class SettingsController {
 
 	private final SettingsService settings;
+	private final Events events;
 
-	SettingsController(SettingsService settings) {
+	SettingsController(SettingsService settings, Events events) {
 		this.settings = settings;
+		this.events = events;
 	}
 
 	record Shop(String name, String address, String phone, String currency) {
@@ -37,8 +44,13 @@ class SettingsController {
 	@Operation(tags = "Settings", summary = "Change the settings")
 	@PutMapping("/api/workshop/settings")
 	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional
 	SettingsView change(@Valid @RequestBody SettingsView values) {
-		return settings.change(values);
+		var changed = settings.change(values);
+		// Billing keeps a copy, for the invoices.
+		events.publish("shop.updated", Map.of("name", changed.shopName(), "address", changed.address(), "phone",
+				changed.phone(), "currency", changed.currency(), "timeZone", settings.current().timeZone().getId()));
+		return changed;
 	}
 
 }

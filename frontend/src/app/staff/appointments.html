@@ -68,6 +68,9 @@
               </td>
               <td>
                 {{ a.contactName }}<small class="nowrap">{{ a.contactPhone }}</small>
+                @if (a.company) {
+                  <small>{{ a.source === 'BUSINESS' ? '' : 'Car of ' }}{{ a.company.name }}</small>
+                }
               </td>
               <td><app-status [value]="a.status" /></td>
               <td class="actions">

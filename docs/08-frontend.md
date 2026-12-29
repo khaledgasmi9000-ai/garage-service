@@ -1,6 +1,6 @@
 # 8. Frontend
 
-One Angular 22 application with two areas: a public one without login, and a staff one behind Keycloak.
+One Angular 22 application with three areas: a public one without login, one for the staff and one for companies, both behind Keycloak.
 
 ## Screens
 
@@ -17,10 +17,13 @@ One Angular 22 application with two areas: a public one without login, and a sta
 | `/staff/orders/:id` | Diagnosis, quote, history and the next possible action | MANAGER, assigned MECHANIC |
 | `/staff/parts` | Parts, available stock, receipts | MANAGER; MECHANIC read-only |
 | `/staff/services` | Fixed-price services, their prices and parts. Editing opens a modal | MANAGER |
-| `/staff/customers` | Customer list. A click opens contact details, vehicles and past repairs in a modal. The contact details can be edited | MANAGER |
+| `/staff/customers` | Customer list. A click opens contact details, vehicles and past repairs in a modal. The contact details can be edited. Companies are added here, with one invoice per repair or per month | MANAGER |
 | `/staff/invoices` | Issued invoices, with search and dates | MANAGER |
 | `/staff/invoices/:id` | Invoice, to print or to download as a PDF | MANAGER, assigned MECHANIC |
 | `/staff/settings` | Shop settings | ADMIN |
+| `/business` | Quotes to approve, repairs in progress, next visits. "Book a visit" opens a modal | BUSINESS |
+| `/business/repairs`, `/business/repairs/:id` | Repairs of the company, and the progress and quote of one | BUSINESS |
+| `/business/invoices`, `/business/invoices/:id` | Invoices of the company, same screens as the staff | BUSINESS |
 
 `/staff/orders/:id` is the most important screen. It shows only the actions allowed for the current status and role, so the user always knows what to do next.
 
@@ -62,5 +65,7 @@ src/app/
   core/       login, HTTP, error handling, guards
   shared/     status badge, confirmation dialog, amount display
   public/     booking, tracking
-  staff/      appointments, orders, parts, services, customers, invoices, settings
+  staff/      appointments, orders, parts, services, customers, settings
+  business/   portal of the companies
+  billing/    invoices, shared by the staff and the companies
 ```

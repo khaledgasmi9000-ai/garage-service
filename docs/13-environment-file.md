@@ -10,10 +10,10 @@
    copy .env.example .env
    ```
 
-2. Create the seven passwords of the [first table](#passwords). This command prints them, one per line:
+2. Create the eight passwords of the [first table](#passwords). This command prints them, one per line:
 
    ```text
-   node -e "for (let i = 0; i < 7; i++) console.log(crypto.randomBytes(12).toString('hex'))"
+   node -e "for (let i = 0; i < 8; i++) console.log(crypto.randomBytes(12).toString('hex'))"
    ```
 
 3. Open `.env` in a text editor and paste one after each of these names. Then choose `DEMO_PASSWORD` yourself. The [other settings](#other-settings) can stay as they are on a development machine.
@@ -35,19 +35,20 @@
 
 ## Passwords
 
-All seven are required: without one of them, nothing starts.
+All eight are required: without one of them, nothing starts.
 
 | Name | Protects | Do you type it? |
 |---|---|---|
 | `MYSQL_ROOT_PASSWORD` | The administrator of MySQL, also used by the backups | Only to open MySQL yourself, user `root` |
 | `WORKSHOP_DB_PASSWORD` | The database of Workshop | No |
 | `INVENTORY_DB_PASSWORD` | The database of Inventory | No |
+| `BILLING_DB_PASSWORD` | The database of Billing | No |
 | `NOTIFICATION_DB_PASSWORD` | The database of Notification | No |
 | `KEYCLOAK_DB_PASSWORD` | The database of Keycloak | No |
 | `RABBITMQ_PASSWORD` | RabbitMQ | For its console, http://localhost:15672, user `garage` |
 | `KEYCLOAK_ADMIN_PASSWORD` | The administrator of Keycloak | For its console, http://localhost:8180, user `admin` |
 
-`DEMO_PASSWORD` is the eighth, and also required. It is the one you type most: the password of `sami`, `nour`, `leila` and `karim` in the staff area. Choose one that is easy to type for a demo. These accounts must not exist in a real installation.
+`DEMO_PASSWORD` is the ninth, and also required. It is the one you type most: the password of `sami`, `nour`, `leila` and `karim` in the staff area, and of `ines` and `youssef`, the demo companies. Choose one that is easy to type for a demo. These accounts must not exist in a real installation.
 
 ## Other settings
 

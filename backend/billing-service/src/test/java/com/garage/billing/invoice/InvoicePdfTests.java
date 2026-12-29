@@ -1,4 +1,4 @@
-package com.garage.workshop.invoice;
+package com.garage.billing.invoice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
-import com.garage.workshop.invoice.InvoiceService.InvoiceDetail;
-import com.garage.workshop.invoice.InvoiceService.InvoiceSummary;
-import com.garage.workshop.order.PriceLine;
-import com.garage.workshop.settings.ShopSettings;
+import com.garage.billing.invoice.InvoiceService.InvoiceDetail;
+import com.garage.billing.invoice.InvoiceService.InvoiceRepair;
+import com.garage.billing.invoice.InvoiceService.InvoiceSummary;
+import com.garage.billing.shop.ShopDetails;
 
 /** The files stay in target, to look at them. */
 class InvoicePdfTests {
@@ -45,22 +45,39 @@ class InvoicePdfTests {
 		assertThat(text(file, 2)).contains("Description", "Unit price");
 	}
 
+	@Test
+	void aMonthlyInvoiceShowsTheCompanyAndEachRepair() throws Exception {
+		assertThat(text(write("monthly.pdf", "TND", "Carthage Livraison", 2, "2026-12"), 1))
+			.contains("Carthage Livraison", "Tax number: 1234567/A/M/000", "December 2026", "Repairs: 2", "RO-2026-0001",
+					"RO-2026-0002", "Citroen Berlingo");
+	}
+
 	private PdfReader write(String name, String currency, String customer, int lines) throws Exception {
-		var shop = mock(ShopSettings.class);
-		when(shop.shopName()).thenReturn("Garage El Medina");
+		return write(name, currency, customer, lines, null);
+	}
+
+	private PdfReader write(String name, String currency, String customer, int lines, String month) throws Exception {
+		var shop = mock(ShopDetails.class);
+		when(shop.name()).thenReturn("Garage El Medina");
 		when(shop.address()).thenReturn("12 Rue des Ateliers, Tunis");
 		when(shop.phone()).thenReturn("+216 71 555 012");
 		when(shop.currency()).thenReturn(currency);
 		when(shop.timeZone()).thenReturn(ZoneId.of("Africa/Tunis"));
 		var amount = new BigDecimal("1210.000");
+		var issuedAt = Instant.parse("2026-12-31T23:30:00Z"); // Already the next year in Tunis.
+		var work = IntStream.rangeClosed(1, lines).mapToObj(i -> new PriceLine(PriceLine.Type.LABOR,
+				"Work " + i + ", été", new BigDecimal("1.50"), amount, amount)).toList();
+		var repairs = new java.util.ArrayList<InvoiceRepair>();
+		repairs.add(new InvoiceRepair(1, "RO-2026-0001", "187 TU 902", "Peugeot 208", issuedAt, work, amount));
+		if (month != null) {
+			repairs.add(new InvoiceRepair(2, "RO-2026-0002", "201 TU 4410", "Citroen Berlingo", issuedAt, work, amount));
+		}
 		var invoice = new InvoiceDetail(
-				// Already the next year in Tunis.
-				new InvoiceSummary(1, "INV-2026-0001", 1, "RO-2026-0001", customer, "187 TU 902",
-						new BigDecimal("1439.900"), Instant.parse("2026-12-31T23:30:00Z")),
-				"client@mail.example", "+216 22 555 102", "Peugeot 208",
-				IntStream.rangeClosed(1, lines).mapToObj(i -> new PriceLine(PriceLine.Type.LABOR, null,
-						"Work " + i + ", été", new BigDecimal("1.50"), amount, amount)).toList(),
-				amount, new BigDecimal("19.00"), new BigDecimal("229.900"));
+				new InvoiceSummary(1, "INV-2026-0001", month, repairs.size(), 1L, "RO-2026-0001", "187 TU 902", customer,
+						new BigDecimal("1439.900"), issuedAt),
+				"client@mail.example", "+216 22 555 102", month == null ? null : "1234567/A/M/000",
+				month == null ? null : "8 Rue du Lac, Tunis", repairs, amount, new BigDecimal("19.00"),
+				new BigDecimal("229.900"));
 		byte[] content = pdf.write(invoice, shop);
 		Files.write(Path.of("target", name), content);
 		return new PdfReader(content);

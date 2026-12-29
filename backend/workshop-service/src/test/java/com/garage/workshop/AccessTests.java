@@ -33,7 +33,7 @@ class AccessTests extends ApiTest {
 
 	@Test
 	void mechanicsCannotReachTheManagerPages() {
-		for (String path : List.of("appointments", "customers", "customers/1", "services", "invoices",
+		for (String path : List.of("appointments", "customers", "customers/1", "services",
 				"staff?role=MECHANIC")) {
 			assertThat(get(SAMI, "/api/workshop/" + path).status()).as(path).isEqualTo(403);
 			assertThat(get(LEILA, "/api/workshop/" + path).status()).as(path).isIn(200, 404);
@@ -47,6 +47,10 @@ class AccessTests extends ApiTest {
 		assertThat(call(LEILA, "PUT", "/api/workshop/settings", SETTINGS).status()).isEqualTo(403);
 		call(KARIM, "PUT", "/api/workshop/settings", SETTINGS).ok();
 		assertThat(get(CLIENT, "/api/public/shop").ok().get("name").asString()).isEqualTo("Garage El Medina");
+		assertThat(jdbc.queryForObject("""
+				SELECT JSON_VALUE(payload, '$.name') FROM outbox_event
+				WHERE type = 'shop.updated' ORDER BY id DESC LIMIT 1""", String.class)).as("told to Billing")
+			.isEqualTo("Garage El Medina");
 		assertThat(get(SAMI, "/api/workshop/settings").ok().get("laborRate").asInt()).isEqualTo(35);
 	}
 
@@ -65,9 +69,7 @@ class AccessTests extends ApiTest {
 		call(LEILA, "PUT", order + "/mechanic", Map.of("mechanicId", "nour")).ok();
 		get(SAMI, order).refused(403, "FORBIDDEN");
 		post(NOUR, order + "/start").ok();
-		long invoice = post(NOUR, order + "/complete").ok().get("invoiceId").asLong();
-		get(NOUR, "/api/workshop/invoices/" + invoice).ok();
-		get(SAMI, "/api/workshop/invoices/" + invoice).refused(403, "FORBIDDEN");
+		post(NOUR, order + "/complete").ok();
 	}
 
 }

@@ -90,7 +90,7 @@ export interface BookedService {
 export interface Appointment {
   id: number;
   type: BookingType;
-  source: 'ONLINE' | 'WALK_IN';
+  source: 'ONLINE' | 'WALK_IN' | 'BUSINESS';
   status: AppointmentStatus;
   /** Services with the price shown at booking. Empty for a diagnosis. */
   services: BookedService[];
@@ -107,6 +107,8 @@ export interface Appointment {
   scheduledAt: string | null;
   createdAt: string;
   repairOrderId: number | null;
+  /** Company that booked, or that owns a car with this plate. */
+  company: { id: number; name: string } | null;
 }
 
 export interface QuoteLine {
@@ -159,7 +161,6 @@ export interface OrderDetail extends OrderSummary {
   quote: Quote | null;
   missingParts: string[];
   history: StatusChange[];
-  invoiceId: number | null;
 }
 
 export interface QuoteDraft {
@@ -179,7 +180,8 @@ export interface Tracking {
   orderStatus: OrderStatus | null;
   diagnosis: string;
   quote: Quote | null;
-  invoiceTotal: number | null;
+  /** Tax included. null until the repair is finished. */
+  totalToPay: number | null;
 }
 
 export interface Vehicle {
@@ -190,15 +192,23 @@ export interface Vehicle {
   mileage: number | null;
 }
 
+export interface Company {
+  name: string;
+  taxNumber: string;
+  address: string;
+}
+
 export interface Customer {
   id: number;
   fullName: string;
   email: string;
   phone: string;
+  /** null for an individual. For a company, the name, email and phone are those of its contact. */
+  company: Company | null;
   vehicleCount: number;
 }
 
-export type CustomerInput = Pick<Customer, 'fullName' | 'email' | 'phone'>;
+export type CustomerInput = Pick<Customer, 'fullName' | 'email' | 'phone' | 'company'>;
 
 export interface CustomerDetail extends Customer {
   vehicles: Vehicle[];
@@ -208,10 +218,15 @@ export interface CustomerDetail extends Customer {
 export interface InvoiceSummary {
   id: number;
   number: string;
-  repairOrderId: number;
-  orderNumber: string;
+  /** Such as "2026-12". null for the invoice of one repair. */
+  month: string | null;
+  /** Number of repairs. */
+  repairs: number;
+  /** These three are null for a monthly invoice. */
+  repairOrderId: number | null;
+  orderNumber: string | null;
+  plateNumber: string | null;
   customerName: string;
-  plateNumber: string;
   total: number;
   issuedAt: string;
 }
@@ -219,11 +234,38 @@ export interface InvoiceSummary {
 export interface Invoice extends InvoiceSummary {
   customerEmail: string;
   customerPhone: string;
-  vehicle: string;
-  lines: QuoteLine[];
+  /** Only for a company. */
+  taxNumber: string | null;
+  address: string | null;
+  details: {
+    repairOrderId: number;
+    orderNumber: string;
+    plateNumber: string;
+    vehicle: string;
+    completedAt: string;
+    lines: QuoteLine[];
+    subtotal: number;
+  }[];
   subtotal: number;
   taxRate: number;
   taxAmount: number;
+}
+
+/** Invoice of a repair. PREPARING: Billing does not know the repair yet. MONTHLY: it waits for the end of the month. */
+export interface RepairInvoice {
+  state: 'PREPARING' | 'MONTHLY' | 'ISSUED';
+  /** null when this person may not open it. */
+  invoiceId: number | null;
+  number: string | null;
+}
+
+export type BillingMode = 'PER_REPAIR' | 'MONTHLY';
+
+/** Total includes tax. */
+export interface MonthTotal {
+  month: string;
+  invoices: number;
+  total: number;
 }
 
 export interface Dashboard {
@@ -232,8 +274,6 @@ export interface Dashboard {
   visitsToday: number;
   /** Only the statuses with at least one repair. */
   openOrders: Partial<Record<OrderStatus, number>>;
-  /** Oldest first, the current month last. Totals include tax. */
-  months: { month: string; invoices: number; total: number }[];
 }
 
 export interface Part {
@@ -261,3 +301,33 @@ export interface StockMovement {
   createdBy: string;
   createdAt: string;
 }
+
+/** Someone signed in for a company. */
+export interface CompanyUser {
+  fullName: string;
+  companyName: string;
+  phone: string;
+}
+
+export type CompanyVehicle = Omit<Vehicle, 'mileage'>;
+
+export interface CompanyVisit {
+  id: number;
+  type: BookingType;
+  status: AppointmentStatus;
+  title: string;
+  plateNumber: string;
+  vehicle: string;
+  bookedBy: string;
+  preferredAt: string;
+  scheduledAt: string | null;
+}
+
+export type CompanyOrder = Omit<OrderSummary, 'customerName' | 'mechanicId' | 'mechanicName'> & {
+  bookedBy: string;
+};
+
+export type CompanyBooking = Pick<
+  BookingRequest,
+  'type' | 'serviceIds' | 'problem' | 'plateNumber' | 'make' | 'model' | 'preferredAt'
+> & { phone: string };

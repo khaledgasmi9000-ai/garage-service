@@ -37,7 +37,7 @@ class ApiDocs {
 	OpenAPI api() {
 		var components = new Components().addSecuritySchemes(TOKEN,
 				new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")
-					.description("Access token of a staff member, issued by Keycloak."));
+					.description("Access token of a staff member or of a company account, issued by Keycloak."));
 		ModelConverters.getInstance(true).read(ProblemDetail.class).forEach(components::addSchemas);
 		return new OpenAPI()
 			.info(new Info().title("Garage Workshop API").version("1"))

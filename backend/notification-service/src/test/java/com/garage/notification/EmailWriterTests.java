@@ -28,6 +28,16 @@ class EmailWriterTests {
 	}
 
 	@Test
+	void aMonthlyInvoiceOpensInThePortal() {
+		var email = write("invoice.issued", CLIENT + ", \"invoiceId\": 9, \"invoiceNumber\": \"INV-2027-0004\", "
+				+ "\"companyName\": \"Medina Taxi\", \"month\": \"December 2026\", \"repairs\": 2, \"total\": 124.95");
+		assertThat(email.to()).isEqualTo("hela@mail.example");
+		assertThat(email.subject()).isEqualTo("Your invoice for December 2026");
+		assertThat(email.body()).contains("INV-2027-0004 of Medina Taxi: December 2026 for 2 repairs, 124.950 TND",
+				"http://web.example/business/invoices/9", "Garage\n71");
+	}
+
+	@Test
 	void timesAreThoseOfTheShop() {
 		assertThat(write("appointment.confirmed", CLIENT + ", \"scheduledAt\": \"2027-01-04T09:30:00Z\"").body())
 			.contains("Monday 4 January 2027 at 10:30");

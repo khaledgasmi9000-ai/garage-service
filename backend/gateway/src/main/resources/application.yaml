@@ -25,11 +25,15 @@ spring:
             - id: workshop
               uri: ${WORKSHOP_URL:http://localhost:8081}
               predicates:
-                - Path=/api/public/**,/api/workshop/**,/api/docs/workshop
+                - Path=/api/public/**,/api/workshop/**,/api/business/**,/api/docs/workshop
             - id: inventory
               uri: ${INVENTORY_URL:http://localhost:8082}
               predicates:
                 - Path=/api/inventory/**,/api/docs/inventory
+            - id: billing
+              uri: ${BILLING_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/billing/**,/api/docs/billing
 
 garage:
   web-origin: ${WEB_ORIGIN:http://localhost:4200}
@@ -45,6 +49,7 @@ springdoc:
     urls:
       - { name: Workshop, url: /api/docs/workshop }
       - { name: Inventory, url: /api/docs/inventory }
+      - { name: Billing, url: /api/docs/billing }
 
 management:
   endpoints:

@@ -28,6 +28,17 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
 			order by o.updatedAt desc, o.id desc""")
 	Page<RepairOrder> search(String mechanic, Collection<OrderStatus> statuses, String key, Pageable page);
 
+	/** The repairs of one company, with the same key as above. */
+	@Query("""
+			select o from RepairOrder o
+			join o.appointment.vehicle v
+			where o.appointment.customer.id = :customerId
+			  and o.status in :statuses
+			  and (locate(:key, replace(lower(o.number), '-', '')) > 0
+			       or locate(:key, replace(replace(replace(lower(v.plateNumber), ' ', ''), '-', ''), 'tu', '')) > 0)
+			order by o.updatedAt desc, o.id desc""")
+	Page<RepairOrder> searchOfCustomer(long customerId, Collection<OrderStatus> statuses, String key, Pageable page);
+
 	@Query("select o from RepairOrder o where o.appointment.customer.id = :customerId order by o.id desc")
 	List<RepairOrder> ofCustomer(long customerId);
 
