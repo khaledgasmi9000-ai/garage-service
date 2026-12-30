@@ -114,7 +114,7 @@ Repairs 0008 to 0010 are those of the demo data. Use the number shown on the scr
 |---|---|---|---|
 | 39 | `ines` | Client site, **Company sign-in** at the bottom | Portal of Carthage Livraison, its name at the top |
 | 40 | `ines` | Open the quote to approve, press **Approve** | "Ready to start". As `leila`, the history of the repair shows Ines Mejri |
-| 41 | `ines` | **Book a visit**, choose the Kangoo, describe a problem | The visit is in "Next visits". `leila` sees it in Appointments, with the company |
+| 41 | `ines` | **Book a visit**, choose a Berlingo, then **Diagnosis**, and describe a problem | The visit is in "Next visits". `leila` sees it in Appointments, with the company |
 | 42 | `leila` | Confirm that visit, then check it in | The company is already chosen |
 | 43 | `youssef` | Copy the address of a repair of `ines`, open it as `youssef` | Not found |
 | 44 | `ines` | Open http://localhost:4200/staff | Sent back to the portal |
@@ -131,6 +131,16 @@ Repairs 0008 to 0010 are those of the demo data. Use the number shown on the scr
 | 50 | `leila` | Open the finished repair of Medina Taxi | "This repair will be on the monthly invoice" |
 | 51 | Terminal | `scripts\demo-month-end.bat`, then wait three minutes | Email "Your invoice for" the month before |
 | 52 | `youssef` | Invoices: open it, **Download PDF** | One invoice for the month, with the repairs listed one by one |
+
+## 11. Eureka
+
+| # | Who | Do | Expect |
+|---|---|---|---|
+| 53 | Anyone | Open http://localhost:8761 | Five services, all `UP` |
+| 54 | Terminal | `scripts\stop-service.bat inventory-service`, reload the page | `INVENTORY-SERVICE` is `DOWN`, then disappears after about a minute |
+| 55 | `leila` | Open Parts | A message says that the server cannot be reached. Repairs still work |
+| 56 | Terminal | `scripts\start-service.bat inventory-service` | `UP` again, and Parts works |
+| 57 | Terminal | `scripts\stop-service.bat eureka-server` | The site still works. Then start it again |
 
 ## Starting again with clean data
 

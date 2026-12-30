@@ -56,6 +56,20 @@ springdoc:
   # The errors are described in ApiDocs.
   override-with-generic-response: false
 
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Keeps a copy of the list, so the services still find each other while Eureka is stopped.
+    registry-fetch-interval-seconds: 5
+  instance:
+    # The name of the container in Docker.
+    hostname: ${SERVICE_HOST:localhost}
+    instance-id: ${eureka.instance.hostname}:${spring.application.name}:${server.port}
+    # A stopped service is marked DOWN at once, and a crashed one leaves the list after about a minute.
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
 management:
   endpoints:
     web:

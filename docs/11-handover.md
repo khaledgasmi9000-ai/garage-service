@@ -8,7 +8,7 @@ For whoever continues this project, person or agent. Read [Scope](01-scope.md) a
 |---|---|
 | Architecture documents | Approved on 2026-12-28 |
 | Frontend | Connected to the real API and to Keycloak. Design approved on 2026-12-28 |
-| Backend | Complete: Workshop, Inventory, Billing, Notification, gateway |
+| Backend | Complete: Workshop, Inventory, Billing, Notification, gateway, Eureka |
 | Docker | Everything starts with one command, from empty volumes. Demo data comes from a script |
 | API description | At http://localhost:8080/api/docs, written from the code |
 | Added after version 1 | API page, dashboard, PDF invoice, low-stock email, daily backup, company accounts, Billing service, monthly invoice |
@@ -425,6 +425,22 @@ The invoice was printed to PDF with Edge: one A4 page.
 - **Restoring a backup with the new `restore-backup`**, for a backup made before Billing or after it. Do test 37 of the [Test plan](12-test-plan.md) before relying on it.
 - `demo-data.mjs` from empty volumes, since Billing was added.
 - Other browsers than Edge.
+
+## Part 20: Eureka (2026-12-30)
+
+**Built:** `backend/eureka-server`, its client in the four services and the gateway, `EUREKA_URL` and `SERVICE_HOST` in `docker-compose.yml`. How it works: [Architecture](02-architecture.md#finding-the-services-eureka).
+
+**Decisions**
+
+- The gateway and Workshop no longer hold any address of a service. `WORKSHOP_URL`, `INVENTORY_URL` and `BILLING_URL` only remain for the tests of the gateway.
+- A service registers with the name of its container, not its IP address, which changes.
+- Self-preservation is off. With five services, it would keep stopped ones in the list. The page of Eureka shows a red warning about it: this is expected.
+- The tests run without Eureka (`src/test/resources/config/application.yaml`).
+- RabbitMQ did not change: events need no address of a service.
+
+**Checked:** 101 backend tests pass (Workshop 54, Billing 16, Inventory 13, Notification 9, Gateway 8, Eureka 1). On the running platform: the five registrations, Inventory stopped (503 with a clear message) then started again, and Eureka stopped (everything still answers) then started again (all registered within 12 seconds).
+
+**Not checked:** two instances of one service at the same time.
 
 ## Differences from the approved documents
 

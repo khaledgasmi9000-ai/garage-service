@@ -90,6 +90,10 @@ To give access to a company:
 - At most 5 requests per 10 minutes for one IP address, counted in memory (`BOOKING_LIMIT`). The address is the last value of `X-Forwarded-For`, added by the gateway: what the caller sends is ignored. Behind another proxy, every client would share one address, so the limit must then move to that proxy
 - Text entered by visitors is always displayed as text, never as HTML, including in emails
 
+## Eureka
+
+Its page and its list have no password. In Docker, port 8761 is only open for this machine. Never open it to the internet: anybody who reaches it could register a false service, which would then receive the tokens of the users.
+
 ## Secrets
 
 - Passwords live in `.env`, which is ignored by Git. `.env.example` lists only the names.

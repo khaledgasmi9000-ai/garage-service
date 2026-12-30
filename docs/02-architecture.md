@@ -20,6 +20,9 @@ flowchart TB
 
     Browser -->|"login of staff and companies"| KC
     Browser -->|"REST"| GW
+    EU["Eureka: list of the services"]
+    GW -.->|"finds the services"| EU
+    WS -.->|"finds Inventory"| EU
     GW --> WS
     GW --> INV
     GW --> BIL
@@ -47,6 +50,7 @@ The gateway and all services that expose an API also read Keycloak's public keys
 | **Billing**      | Invoices, their numbers and PDF, monthly invoices, amounts of the dashboard | Repairs in progress, payments   |
 | **Notification** | Turning events into emails, keeping a sending log                                                  | Deciding when something happens |
 | **Keycloak**     | Accounts of the staff and the companies, passwords, roles, tokens                                  | Client data                     |
+| **Eureka**       | List of the running services and their addresses                                                    | Carrying requests or events     |
 
 ## Communication rules
 
@@ -58,6 +62,15 @@ The gateway and all services that expose an API also read Keycloak's public keys
 If Inventory is down, adding a part fails with a clear message. The rest of Workshop keeps working.
 
 If Billing is down, repairs can still be finished. Their invoices are made when it returns.
+
+## Finding the services: Eureka
+
+- Workshop, Inventory, Billing, Notification and the gateway register in Eureka when they start, then say every 10 seconds that they are alive. The diagram only shows who reads the list.
+- The gateway (`lb://workshop-service`) and the call from Workshop to Inventory (`http://inventory-service`) use a name. Eureka gives the address.
+- A stopped service is marked DOWN at once, and a crashed one leaves the list after about a minute. Its callers answer 503.
+- Every service keeps a copy of the list: if Eureka stops, the platform keeps working.
+
+Eureka and RabbitMQ do different jobs. Eureka tells **where** a service is, for a direct call. RabbitMQ **carries the events**, and needs no address of a service.
 
 ## Reliable messaging
 

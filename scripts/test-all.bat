@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0.."
 call "%~dp0lib\docker-check.bat" || goto end
 set "FAILED="
-for %%s in (workshop-service inventory-service billing-service notification-service gateway) do (
+for %%s in (workshop-service inventory-service billing-service notification-service gateway eureka-server) do (
   echo.
   echo === %%s
   pushd "backend\%%s"

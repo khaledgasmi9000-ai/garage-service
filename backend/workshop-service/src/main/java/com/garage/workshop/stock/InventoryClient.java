@@ -5,7 +5,7 @@ import java.time.Duration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerInterceptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,13 +23,16 @@ class InventoryClient implements PartCatalog {
 
 	private static final Logger log = LoggerFactory.getLogger(InventoryClient.class);
 
+	/** The name in Eureka, which gives the address. */
+	private static final String URL = "http://inventory-service";
+
 	private final RestClient http;
 
-	InventoryClient(@Value("${garage.inventory-url}") String url) {
+	InventoryClient(LoadBalancerInterceptor eureka) {
 		var requests = new JdkClientHttpRequestFactory(
 				HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
 		requests.setReadTimeout(Duration.ofSeconds(3));
-		http = RestClient.builder().baseUrl(url).requestFactory(requests).build();
+		http = RestClient.builder().baseUrl(URL).requestFactory(requests).requestInterceptor(eureka).build();
 	}
 
 	@Override
@@ -43,7 +46,8 @@ class InventoryClient implements PartCatalog {
 		catch (HttpClientErrorException.NotFound e) {
 			throw Problem.invalid("This part does not exist.");
 		}
-		catch (RestClientException e) {
+		// The second one: Eureka knows no running Inventory.
+		catch (RestClientException | IllegalStateException e) {
 			log.warn("Inventory does not answer: {}", e.getMessage());
 			throw new Problem(HttpStatus.SERVICE_UNAVAILABLE, "INVENTORY_UNAVAILABLE",
 					"The parts cannot be reached at the moment. Try again in a few minutes.");

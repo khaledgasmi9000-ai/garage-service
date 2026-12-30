@@ -35,6 +35,7 @@ MySQL 8.4 is installed as a Windows service, but it is stopped and the project d
 | `workshop-service` | Built here | Internal only |
 | `inventory-service` | Built here | Internal only |
 | `billing-service` | Built here | Internal only |
+| `eureka-server` | Built here | http://localhost:8761 (list of the services) |
 | `notification-service` | Built here | Internal only |
 | `keycloak` | `keycloak/keycloak:26.8.4` | http://localhost:8180 |
 | `rabbitmq` | `rabbitmq:4.3.9-management` | http://localhost:15672 (console) |
@@ -59,7 +60,7 @@ node infra/demo-data.mjs    (optional)
 - `smoke-test.mjs` checks the result: it signs in with the demo accounts and calls the API through the gateway.
 - `demo-data.mjs` fills an empty installation with parts, services, visits, repairs in every status and two companies. It does nothing if parts already exist.
 
-- Health checks make the services wait for MySQL, RabbitMQ and Keycloak.
+- Health checks make the services wait for MySQL, RabbitMQ, Eureka and Keycloak.
 - **The first start takes a few minutes**: Keycloak creates its tables, which took about 2 minutes on the development machine.
 - Flyway creates the tables of the services on first start.
 - Data survives restarts in Docker volumes. `docker compose down -v` erases it.
@@ -84,7 +85,7 @@ The `scripts` folder holds one `.bat` file per command. Double-click it, or run 
 | `backup-now` | Makes a backup at once |
 | `restore-backup` | **Replaces all the data** with those of a backup. Asks first |
 | `rebuild-service` | Builds one service again after a change in its code |
-| `dev-infra` | Runs only MySQL, RabbitMQ, Keycloak and Mailpit in Docker |
+| `dev-infra` | Runs only MySQL, RabbitMQ, Keycloak, Eureka and Mailpit in Docker |
 | `dev-run` | Runs one service, or the website, from its source code |
 | `test-all` | Every automatic test |
 
@@ -125,11 +126,11 @@ A backup made before the move holds the invoices in `workshop_db`. `restore-back
 Rebuilding containers after every change is slow. Run only the infrastructure in Docker, and the part being changed directly on the machine:
 
 ```text
-docker compose up -d mysql rabbitmq keycloak mailpit
+docker compose up -d mysql rabbitmq keycloak eureka-server mailpit
 docker compose stop frontend         (before ng serve, which uses the same port)
 ```
 
-They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory), 8083 (Notification) and 8084 (Billing), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`).
+They read the passwords from the same `.env` file. The services then start with `mvnw spring-boot:run`, from their own folder, on ports 8081 (Workshop), 8082 (Inventory), 8083 (Notification) and 8084 (Billing), with the gateway on 8080. Angular runs with `ng serve` on 4200. Stop the container of a service before running it on the machine (`docker compose stop workshop-service`). It registers in Eureka as `localhost`.
 
 Only `gateway` and the infrastructure open a port, and only for this machine (`127.0.0.1`). The gateway container calls the service containers, so run the gateway on the machine too when a service runs there.
 

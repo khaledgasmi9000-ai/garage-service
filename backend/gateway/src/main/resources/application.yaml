@@ -12,6 +12,9 @@ spring:
           jwk-set-uri: ${JWT_KEYS:http://localhost:8180/realms/garage/protocol/openid-connect/certs}
           audiences: garage-api
   cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
     gateway:
       server:
         webflux:
@@ -21,17 +24,18 @@ spring:
             response-timeout: 20s
           # Adds the address of the caller at the end of X-Forwarded-For. Workshop only trusts that last value.
           trusted-proxies: ".*"
+          # lb: the address comes from Eureka. The variables are for the tests.
           routes:
             - id: workshop
-              uri: ${WORKSHOP_URL:http://localhost:8081}
+              uri: ${WORKSHOP_URL:lb://workshop-service}
               predicates:
                 - Path=/api/public/**,/api/workshop/**,/api/business/**,/api/docs/workshop
             - id: inventory
-              uri: ${INVENTORY_URL:http://localhost:8082}
+              uri: ${INVENTORY_URL:lb://inventory-service}
               predicates:
                 - Path=/api/inventory/**,/api/docs/inventory
             - id: billing
-              uri: ${BILLING_URL:http://localhost:8084}
+              uri: ${BILLING_URL:lb://billing-service}
               predicates:
                 - Path=/api/billing/**,/api/docs/billing
 
@@ -50,6 +54,20 @@ springdoc:
       - { name: Workshop, url: /api/docs/workshop }
       - { name: Inventory, url: /api/docs/inventory }
       - { name: Billing, url: /api/docs/billing }
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Keeps a copy of the list, so the services still find each other while Eureka is stopped.
+    registry-fetch-interval-seconds: 5
+  instance:
+    # The name of the container in Docker.
+    hostname: ${SERVICE_HOST:localhost}
+    instance-id: ${eureka.instance.hostname}:${spring.application.name}:${server.port}
+    # A stopped service is marked DOWN at once, and a crashed one leaves the list after about a minute.
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
 
 management:
   endpoints:

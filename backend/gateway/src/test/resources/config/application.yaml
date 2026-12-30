@@ -1,0 +1,4 @@
+# Added to the main configuration: the tests run without Eureka.
+eureka:
+  client:
+    enabled: false

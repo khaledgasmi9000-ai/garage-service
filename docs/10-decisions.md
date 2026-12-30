@@ -13,7 +13,7 @@
 | Several services in one booking | A list of booked services instead of one, with one quote and one repair order |
 | No payment handling | No payment status, and handing over the car does not depend on payment |
 | TND and 19% tax | Initial values of the shop settings |
-| No other requirement from the professor | No service discovery, CI/CD or monitoring in version 1 |
+| No other requirement from the professor | No CI/CD or monitoring in version 1. Service discovery was added later |
 | 48 hours, one person | Strict scope, see [Work plan](09-work-plan.md) |
 
 ## Technical decisions
@@ -25,7 +25,7 @@
 | No "B2B" service | A company books and follows repairs, which is the work of Workshop | A separate service: would ask Workshop for almost everything |
 | One MySQL container, one database per service | Data stays separated with less memory and setup | One container per service |
 | Outbox table | No lost event if RabbitMQ is down | Publishing directly: simpler, but can lose events |
-| Fixed addresses through Docker Compose | Docker already resolves service names | Eureka: one more component without a need here |
+| Services found through Eureka, on 2026-12-30 | Asked by the owner: the usual directory of Spring Cloud, with a page that shows what runs | Fixed addresses through Docker Compose, used before: one container less |
 | API description written from the code (springdoc) | It cannot fall behind the code | A file written by hand |
 | Backups by a small container with `mysqldump` | The same image as the server, one readable script, and it runs even when the Java services are stopped | A Spring scheduled task: needs `mysqldump` and the administrator password in a Java service. Windows Task Scheduler: one more thing to set up on each computer |
 | PDF drawn by Billing with OpenPDF | Free licence, no other program to install, and the invoice data is there | Printing the web page on the server: needs a browser in the container |

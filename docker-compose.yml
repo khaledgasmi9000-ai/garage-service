@@ -5,6 +5,10 @@ x-java-service: &java-service
   depends_on:
     mysql: { condition: service_healthy }
     rabbitmq: { condition: service_healthy }
+    eureka-server: { condition: service_healthy }
+
+x-eureka: &eureka
+  EUREKA_URL: http://eureka-server:8761/eureka/
 
 x-token-check: &token-check
   # The browser sees Keycloak on localhost, the services through the Docker network.
@@ -107,14 +111,20 @@ services:
       timeout: 5s
       retries: 30
 
+  eureka-server:
+    build: backend/eureka-server
+    restart: unless-stopped
+    mem_limit: 384m
+    ports: ["127.0.0.1:8761:8761"]
+
   workshop-service:
     <<: *java-service
     build: backend/workshop-service
     environment:
-      <<: *token-check
+      <<: [*token-check, *eureka]
+      SERVICE_HOST: workshop-service
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
-      INVENTORY_URL: http://inventory-service:8082
       BOOKING_LIMIT: ${BOOKING_LIMIT:-5}
       WORKSHOP_DB_PASSWORD: ${WORKSHOP_DB_PASSWORD:?}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
@@ -123,7 +133,8 @@ services:
     <<: *java-service
     build: backend/inventory-service
     environment:
-      <<: *token-check
+      <<: [*token-check, *eureka]
+      SERVICE_HOST: inventory-service
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
@@ -133,7 +144,8 @@ services:
     <<: *java-service
     build: backend/billing-service
     environment:
-      <<: *token-check
+      <<: [*token-check, *eureka]
+      SERVICE_HOST: billing-service
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
       BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:?}
@@ -143,6 +155,8 @@ services:
     <<: *java-service
     build: backend/notification-service
     environment:
+      <<: *eureka
+      SERVICE_HOST: notification-service
       DB_HOST: mysql
       RABBITMQ_HOST: rabbitmq
       MAIL_HOST: mailpit
@@ -156,10 +170,8 @@ services:
     restart: unless-stopped
     mem_limit: 512m
     environment:
-      <<: *token-check
-      WORKSHOP_URL: http://workshop-service:8081
-      INVENTORY_URL: http://inventory-service:8082
-      BILLING_URL: http://billing-service:8084
+      <<: [*token-check, *eureka]
+      SERVICE_HOST: gateway
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       keycloak: { condition: service_healthy }

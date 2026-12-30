@@ -1,0 +1,24 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    # The only server: it neither registers itself nor copies another one.
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Made for large networks: it would keep stopped services in the list.
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 10000
+    # Answers with the present list, not with a copy up to 30 seconds old.
+    use-read-only-response-cache: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

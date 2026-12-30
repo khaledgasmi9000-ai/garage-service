@@ -59,6 +59,7 @@ node infra/demo-data.mjs        (optional: invented parts, visits and repairs)
 | http://localhost:4200 | Client site. The staff area is under `/staff`, the one of the companies under `/business` |
 | http://localhost:8080/api/docs | Description of the API, to read and try |
 | http://localhost:8025 | Every email the platform sends |
+| http://localhost:8761 | Eureka: the services that run |
 | http://localhost:15672 | RabbitMQ console, user `garage` |
 | http://localhost:8180 | Keycloak console, user `admin` |
 
@@ -74,6 +75,7 @@ garage-platform/
   backend/
     gateway/               Spring Cloud Gateway
     workshop-service/      appointments, repairs, quotes, companies
+    eureka-server/         list of the running services
     billing-service/       invoices, monthly invoices, PDF
     inventory-service/     parts, stock, reservations
     notification-service/  emails
